@@ -6,8 +6,5 @@ public class BorrowedBook : Book
 
     public DateTime DueDate { get; set; }
 
-    public override string Describe()
-    {
-        return "Borrowed Book";
-    }
+    public override string Describe() => $"Borrowed book: {this.DisplayName} ({this.Id})";
 }
