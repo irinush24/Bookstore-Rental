@@ -1,6 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Your capstone's domain: types, logic, storage. Everything the tests check lives here. -->
   <ItemGroup>
+    <!-- Lets LibraryFile.DefaultPath find Data\library.json in this folder, wherever the .exe runs from -->
+    <AssemblyMetadata Include="CoreProjectDirectory" Value="$(MSBuildProjectDirectory)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\contracts\SharpQuest.Contracts\SharpQuest.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lab 11: the store in a SQLite file. Versions come from Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <!-- Only for `dotnet ef migrations add …`; nothing of it ships with the app. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

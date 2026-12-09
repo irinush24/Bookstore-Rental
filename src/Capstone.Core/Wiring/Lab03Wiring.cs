@@ -1,24 +1,15 @@
-﻿using Capstone.Core.Models;
-using Capstone.Core.Models.Books;
-using Capstone.Core.Tools;
+﻿using Capstone.Core.Search;
 using SharpQuest.Contracts;
 
 namespace Capstone.Core.Wiring;
 
-public class Lab03Wiring : ILab03Wiring
+public sealed class Lab03Wiring : ILab03Wiring
 {
-    public IItem CreateSample(int seed) => new AvailableBook { Id = $"thing-{seed}", DisplayName = $"Thing number {seed}", ShelfName = " Shelf no {seed}" };
+    private readonly Lab02Wiring _lab02 = new();
 
-    public IItemStore CreateStore() => new Library();
+    public IItemStore CreateStore() => _lab02.CreateStore();
 
-    public IReadOnlyList<IItem> Search(IItemStore store, string query)
-    {
-        List<IItem> matches = new List<IItem>();
-        foreach (var item in store.All())
-        {
-            if (MySearchMatcher.Matches(item.DisplayName, query))
-                matches.Add(item);
-        }
-        return matches;
-    }
+    public IItem CreateSample(int seed) => _lab02.CreateSample(seed);
+
+    public IReadOnlyList<IItem> Search(IItemStore store, string query) => ItemSearch.Find(store, query);
 }

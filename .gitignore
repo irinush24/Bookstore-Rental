@@ -445,3 +445,6 @@ http-client.private.env.json
 *.db-shm
 *.db-wal
 /reference/Lab03
+
+# Lab 11: the local SQLite copy the console app keeps
+src/Capstone.Core/Data/library.db*

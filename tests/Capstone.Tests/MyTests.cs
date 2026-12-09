@@ -1,90 +1,99 @@
-﻿using Xunit;
-using Capstone.Core.Models;
-using Capstone.Core.Models.Books;
-using Capstone.Core.Models.Enums;
+﻿using Capstone.Core.Model;
+using Capstone.Core.Reflection;
+using Capstone.Core.Storage;
+using Capstone.Core.Storage.Database;
+using SharpQuest.Contracts;
+using Xunit;
 
-namespace Capstone.Core.Tests
+namespace Capstone.Core.Tests;
+
+public class MyTests
 {
-    public class MyTests
+    [Fact]
+    public void Library_Add_DuplicateId_ThrowsArgumentException()
     {
-        [Fact]
-        public void Shelf_Add_DuplicateId_ThrowsArgumentException()
+        var library = new Library();
+        library.Add(new BorrowedBook { Id = "123", DisplayName = "Book 1", BorrowerId = "345" });
+
+        Assert.Throws<ArgumentException>(() => library.Add(new AvailableBook { Id = "123", DisplayName = "Book 2" }));
+        Assert.Equal(1, library.Count);
+    }
+
+    [Fact]
+    public void Customer_Borrow_Null_ThrowsArgumentNullException()
+    {
+        var customer = new Customer { UserName = "TestUser" };
+
+        Assert.Throws<ArgumentNullException>(() => customer.Borrow(null!));
+    }
+
+    [Fact]
+    public void Customer_Borrow_ThenReturn_TracksTheBook()
+    {
+        var customer = new Customer { UserName = "JohnDoe" };
+        var book = new AvailableBook { Id = "b1", DisplayName = "The Hobbit" };
+
+        customer.Borrow(book);
+        Assert.Single(customer.BorrowedBooks, book);
+
+        customer.Return(book);
+        Assert.Empty(customer.BorrowedBooks);
+    }
+
+    [Theory]
+    [InlineData("100", true)]
+    [InlineData("999", false)]
+    public void Library_FindById_ReturnsItemOrNull(string id, bool exists)
+    {
+        var library = new Library();
+        library.Add(new AvailableBook { Id = "100", DisplayName = "Moby Dick" });
+
+        Assert.Equal(exists, library.FindById(id) is not null);
+    }
+
+    [Fact]
+    public void Library_Remove_DeletesItemAndReturnsTrue()
+    {
+        var library = new Library();
+        library.Add(new BorrowedBook { Id = "555", DisplayName = "Dune", BorrowerId = "ana" });
+
+        Assert.True(library.Remove("555"));
+        Assert.Equal(0, library.Count);
+    }
+
+    [Fact]
+    public void Database_BorrowedBook_FilesItUnderItsBorrower_AndSurvivesReopening()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "bookshop-tests", Guid.NewGuid().ToString("N"), "library.db");
+        var due = new DateTime(2026, 12, 24);
+
+        using (var db = LibraryDatabase.Open(path))
+            db.Add(new BorrowedBook { Id = "b1", DisplayName = "Dune", BorrowerId = "ana", DueDate = due });
+
+        using (var db = LibraryDatabase.Open(path))
         {
-            var shelf = new Library();
-            var book1 = new BorrowedBook { Id = "123", DisplayName = "Book 1", BorrowerId = "345" };
-            var book2 = new AvailableBook { Id = "123", DisplayName = "Book 2", ShelfName = "Shelf #456" };
-            shelf.Add(book1);
-
-            var exception = Assert.Throws<ArgumentException>(() => shelf.Add(book2));
-            Assert.Equal("The item you are trying to add is already part of the collection", exception.Message);
+            Assert.Equal("ana", db.GroupOf("b1"));
+            Assert.True(db.RemoveGroup("ana"));
+            Assert.Null(db.GroupOf("b1"));
+            Assert.Equal(due, Assert.IsType<BorrowedBook>(db.FindById("b1")).DueDate);
         }
+    }
 
-        [Fact]
-        public void Customer_Borrow_Null_ThrowsArgumentNullException()
-        {
-            var customer = new Customer { UserName = "TestUser" };
+    [Fact]
+    public void Details_ListLabelledProperties_BaseClassFirst()
+    {
+        var rows = ItemDetails.Describe(new AvailableBook { Id = "b1", DisplayName = "Dune", ShelfName = "A1" });
 
-            Assert.Throws<ArgumentNullException>(() => customer.Borrow(null!));
-        }
+        Assert.Equal(["Catalogue no.", "Title", "Genre", "Price", "Shelf"], rows.Select(r => r.Label));
+        Assert.Equal("A1", rows[^1].Value);
+    }
 
-        [Fact]
-        public void Customer_Borrow_AddsBookToBorrowedBooks()
-        {
-            var customer = new Customer { UserName = "JohnDoe" };
-            var book = new BorrowedBook { Id = "b1", DisplayName = "The Hobbit" , BorrowerId = "#456"};
+    [Fact]
+    public void OurOwnChecks_AllPass()
+    {
+        var results = CheckRunner.Run(typeof(LibraryChecks), typeof(CheckAttribute));
 
-            customer.Borrow(book);
-
-            Assert.Contains(book, customer.borrowedBooks);
-            Assert.Single(customer.borrowedBooks);
-        }
-
-        [Fact]
-        public void Customer_Return_RemovesBookFromBorrowedBooks()
-        {
-            var customer = new Customer { UserName = "JaneDoe" };
-            var book = new AvailableBook { Id = "b2", DisplayName = "1984", ShelfName = "#678" };
-            customer.Borrow(book);
-
-            customer.Return(book);
-
-            Assert.DoesNotContain(book, customer.borrowedBooks);
-            Assert.Empty(customer.borrowedBooks);
-        }
-
-        [Theory]
-        [InlineData("100", true)]
-        [InlineData("999", false)]
-        public void Shelf_FindById_ReturnsCorrectItemOrNull(string searchId, bool shouldExist)
-        {
-            var shelf = new Library();
-            var book = new AvailableBook { Id = "100", DisplayName = "Moby Dick", ShelfName = "#678" };
-            shelf.Add(book);
-
-            var result = shelf.FindById(searchId);
-
-            if (shouldExist)
-            {
-                Assert.NotNull(result);
-                Assert.Equal(searchId, result.Id);
-            }
-            else
-            {
-                Assert.Null(result);
-            }
-        }
-
-        [Fact]
-        public void Shelf_Remove_DeletesItemAndReturnsTrue()
-        {
-            var shelf = new Library();
-            var book = new BorrowedBook { Id = "555", DisplayName = "Dune", BorrowerId = "#456" };
-            shelf.Add(book);
-
-            bool isRemoved = shelf.Remove("555");
-
-            Assert.True(isRemoved);
-            Assert.Equal(0, shelf.Count);
-        }
+        Assert.NotEmpty(results);
+        Assert.All(results, r => Assert.True(r.Outcome == CheckOutcome.Passed, $"{r.Check}: {r.Message}"));
     }
 }

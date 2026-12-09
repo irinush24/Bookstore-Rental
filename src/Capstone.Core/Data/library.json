@@ -1,0 +1,29 @@
+[
+  {
+    "Kind": "AvailableBook",
+    "Id": "b1",
+    "DisplayName": "Dune",
+    "Category": 0,
+    "Price": 15.99,
+    "BorrowerId": null,
+    "ShelfName": "Sci-Fi 1"
+  },
+  {
+    "Kind": "AvailableBook",
+    "Id": "b2",
+    "DisplayName": "The Hobbit",
+    "Category": 0,
+    "Price": 12.5,
+    "BorrowerId": null,
+    "ShelfName": "Fantasy 2"
+  },
+  {
+    "Kind": "BorrowedBook",
+    "Id": "b3",
+    "DisplayName": "1984",
+    "Category": 0,
+    "Price": 10,
+    "BorrowerId": "user-42",
+    "ShelfName": null
+  }
+]

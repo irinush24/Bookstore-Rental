@@ -1,0 +1,100 @@
+using Capstone.Core.Json;
+using Capstone.Core.Model;
+using Capstone.Core.Queries;
+using Capstone.Core.Search;
+using Capstone.Core.Storage;
+
+namespace Capstone.Core.Reflection;
+
+/// <summary>
+/// Lab 12: checks about the bookshop, marked with our own <see cref="CheckAttribute"/> and run by our own
+/// <see cref="CheckRunner"/>. A check fails by throwing — which is all <c>Assert.Equal</c> ever does — so
+/// <see cref="Expect"/> is this file's whole assertion library.
+/// <para>A fresh instance per check (the runner sees to it), so the library below starts the same every time.</para>
+/// </summary>
+public sealed class LibraryChecks
+{
+    private readonly Library _library = new();
+
+    public LibraryChecks()
+    {
+        _library.Add(new AvailableBook { Id = "b1", DisplayName = "Dune", Category = Genre.ScienceFiction, Price = 15.99, ShelfName = "Sci-Fi 1" });
+        _library.Add(new AvailableBook { Id = "b2", DisplayName = "The Hobbit", Category = Genre.Fantasy, Price = 12.5, ShelfName = "Fantasy 2" });
+        _library.Add(new BorrowedBook { Id = "b3", DisplayName = "Café Society", Price = 10, BorrowerId = "ana", DueDate = new DateTime(2026, 12, 1) });
+    }
+
+    [Check]
+    public void A_taken_id_is_refused_and_changes_nothing()
+    {
+        var threw = false;
+        try { _library.Add(new AvailableBook { Id = "b1", DisplayName = "Another Dune" }); }
+        catch (ArgumentException) { threw = true; }
+
+        Expect(threw, "adding a second 'b1' should throw ArgumentException");
+        Expect(_library.Count == 3, $"the library should still hold 3 books, it holds {_library.Count}");
+    }
+
+    [Check]
+    public void Every_kind_survives_the_mapper()
+    {
+        var mapper = new BookMapper();
+        foreach (var book in _library.All())
+        {
+            var back = mapper.FromJson(mapper.ToJson(book));
+            Expect(back is not null && back.GetType() == book.GetType(), $"'{book.Id}' came back as {back?.GetType().Name ?? "nothing"}");
+            Expect(back!.ToString() == book.ToString(), $"'{book.Id}' changed on the way through: {back} vs {book}");
+        }
+    }
+
+    [Check]
+    public void Search_ignores_accents_and_word_order()
+    {
+        var found = ItemSearch.Find(_library, "society CAFE");
+        Expect(found.Count == 1 && found[0].Id == "b3", $"'society CAFE' should find only b3, found {found.Count}");
+    }
+
+    [Check]
+    public void Longest_breaks_ties_by_id_and_summary_agrees()
+    {
+        var longest = _library.Longest(1);
+        var summary = ItemQueries.Summary(_library);
+        Expect(longest[0].DisplayName == "Café Society", $"the longest title should be 'Café Society', got '{longest[0].DisplayName}'");
+        Expect(summary.LongestName == longest[0].DisplayName, "Summary and Longest disagree about the longest title");
+    }
+
+    [Check]
+    public void An_overdue_copy_is_announced_with_its_borrower()
+    {
+        var heard = new List<string>();
+        _library.BookOverdue += (book, borrower) => heard.Add($"{book.Id}:{borrower}");
+
+        _library.CheckForOverdueBooks(new DateTime(2026, 12, 9));
+
+        Expect(heard.SequenceEqual(["b3:ana"]), $"expected b3:ana to be overdue, heard [{string.Join(", ", heard)}]");
+    }
+
+    [Check]
+    public async Task The_file_gives_back_what_was_saved()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "bookshop-checks", Guid.NewGuid().ToString("N"), "library.json");
+        var file = new LibraryFile();
+        try
+        {
+            await file.SaveAsync(_library, path);
+            var back = await file.LoadAsync(path);
+
+            Expect(back.Count == _library.Count, $"saved {_library.Count} books, loaded {back.Count}");
+            Expect(back["b3"] is BorrowedBook { BorrowerId: "ana" }, "b3 should come back borrowed by ana");
+        }
+        finally
+        {
+            var folder = Path.GetDirectoryName(path)!;
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static void Expect(bool condition, string why)
+    {
+        if (!condition) throw new InvalidOperationException(why);
+    }
+}

@@ -1,51 +1,50 @@
-﻿using Capstone.Core.Models;
-using Capstone.Core.Models.Books;
+﻿using Capstone.Core.Model;
+using Capstone.Core.Storage;
 using SharpQuest.Contracts;
 
 namespace Capstone.Core.Wiring;
 
-public class Lab04Wiring : ILab04Wiring
+/// <summary>The two kinds of copy, and the other factory every later wiring borrows.</summary>
+public sealed class Lab04Wiring : ILab04Wiring
 {
+    private readonly Lab02Wiring _lab02 = new();
+
     public Type BaseType => typeof(Book);
 
-    public IReadOnlyList<Type> KindTypes => new List<Type> { typeof(BorrowedBook), typeof(AvailableBook)};
+    public IReadOnlyList<Type> KindTypes => [typeof(AvailableBook), typeof(BorrowedBook)];
 
-    public int AddAll(IItemStore store, params IItem[] items)
-    {
-        return ((Library)store).AddAll(items);
-    }
+    public IItemStore CreateStore() => _lab02.CreateStore();
 
-    public string Classify(IItem item)
+    public IItem CreateOfKind(int kindIndex, int seed) => kindIndex switch
     {
-        return Book.Classify(item);
-    }
-
-    public IItem CreateOfKind(int kindIndex, int seed)
-    {
-        switch (kindIndex)
+        0 => new AvailableBook
         {
-            case 1: { return new AvailableBook { Id = $"borrowed-{seed}", DisplayName = $"Thing number {seed}", ShelfName = $" Shelf no {seed}" }; }
-            default:
-                {
-                    return new BorrowedBook { Id = $"available-{seed}", DisplayName = $"Thing number {seed}", BorrowerId = $"client#{seed}" };
-                }
-        }
-    }
+            Id = $"available-{seed}",
+            DisplayName = Lab02Wiring.TitleFor(seed),
+            Category = Lab02Wiring.GenreFor(seed),
+            Price = Lab02Wiring.PriceFor(seed),
+            ShelfName = $"Shelf {seed}",
+        },
+        1 => new BorrowedBook
+        {
+            Id = $"borrowed-{seed}",
+            DisplayName = Lab02Wiring.TitleFor(seed),
+            Category = Lab02Wiring.GenreFor(seed),
+            Price = Lab02Wiring.PriceFor(seed),
+            BorrowerId = $"customer-{seed}",
+            DueDate = new DateTime(2026, 12, 1).AddDays(Math.Abs(seed) % 28),
+        },
+        _ => throw new ArgumentOutOfRangeException(nameof(kindIndex), kindIndex, $"There are {KindTypes.Count} kinds."),
+    };
 
-    public IItemStore CreateStore() => new Library();
+    public string Describe(IItem item) => ((Book)item).Describe();
 
-    public string Describe(IItem item)
-    {
-        return ((Book)item).Describe();
-    }
+    public IReadOnlyList<string> DescribeAll(IItemStore store) => ((Library)store).DescribeAll();
 
-    public IReadOnlyList<string> DescribeAll(IItemStore store)
-    {
-        return ((Library)store).DescribeAll();
-    }
+    public string Classify(IItem item) => Book.Classify(item);
 
-    public bool TryFindByName(IItemStore store, string name, out IItem? found)
-    {
-        return ((Library)store).TryFindByName(name, out found);
-    }
+    public bool TryFindByName(IItemStore store, string name, out IItem? found) =>
+        ((Library)store).TryFindByName(name, out found);
+
+    public int AddAll(IItemStore store, params IItem[] items) => ((Library)store).AddAll(items);
 }

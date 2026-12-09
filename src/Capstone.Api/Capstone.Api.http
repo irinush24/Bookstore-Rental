@@ -1,0 +1,21 @@
+# Try the API from Rider / VS Code. Put your own key in an http-client.private.env.json (it's git-ignored):
+#   { "dev": { "key": "<the key you set with dotnet user-secrets>" } }
+
+@host = http://localhost:5080
+
+### Every book
+GET {{host}}/items
+
+### One book
+GET {{host}}/items/b1
+
+### Add one (needs the key)
+POST {{host}}/items
+Content-Type: application/json
+X-Api-Key: {{key}}
+
+{ "kind": "AvailableBook", "id": "b9", "displayName": "Persuasion", "category": "Fiction", "price": 9.5, "shelfName": "Classics 3" }
+
+### Remove it again (needs the key)
+DELETE {{host}}/items/b9
+X-Api-Key: {{key}}

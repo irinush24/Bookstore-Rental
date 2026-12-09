@@ -1,39 +1,27 @@
-﻿using Capstone.Core.Models;
-using Capstone.Core.Models.Books;
+﻿using Capstone.Core.Queries;
+using Capstone.Core.Storage;
 using SharpQuest.Contracts;
 
 namespace Capstone.Core.Wiring;
 
-public class Lab07Wiring : ILab07Wiring
+public sealed class Lab07Wiring : ILab07Wiring
 {
+    private readonly Lab02Wiring _lab02 = new();
+
     public Type ExtensionHost => typeof(ItemQueries);
 
-    public IItem CreateSample(int seed) => new AvailableBook { Id = $"thing-{seed}", DisplayName = $"Thing number {seed}", ShelfName = " Shelf no {seed}" };
+    public IItemStore CreateStore() => _lab02.CreateStore();
 
-    public IItemStore CreateStore() => new Library();
+    public IItem CreateSample(int seed) => _lab02.CreateSample(seed);
 
-    public IReadOnlyList<IItem> Longest(IEnumerable<IItem> items, int n)
-    {
-        return ItemQueries.Longest(items, n);
-    }
+    // Deferred: a query over the library itself, answered whenever someone enumerates it.
+    public IEnumerable<string> Names(IItemStore store) => ((Library)store).Select(item => item.DisplayName);
 
-    public IEnumerable<string> Names(IItemStore store)
-    {
-        return ((Library)store).Select(x => x.DisplayName);
-    }
+    public IReadOnlyList<IItem> Sorted(IEnumerable<IItem> items) => ItemQueries.Sorted(items);
 
-    public IReadOnlyList<IItem> Page(IEnumerable<IItem> items, int skip, int take)
-    {
-        return ItemQueries.Page(items, skip, take);
-    }
+    public IReadOnlyList<IItem> Page(IEnumerable<IItem> items, int skip, int take) => ItemQueries.Page(items, skip, take);
 
-    public IReadOnlyList<IItem> Sorted(IEnumerable<IItem> items)
-    {
-        return ItemQueries.Sorted(items);
-    }
+    public IReadOnlyList<IItem> Longest(IEnumerable<IItem> items, int n) => items.Longest(n);
 
-    public StoreStats Summary(IEnumerable<IItem> items)
-    {
-        return ItemQueries.Summary(items);
-    }
+    public StoreStats Summary(IEnumerable<IItem> items) => ItemQueries.Summary(items);
 }

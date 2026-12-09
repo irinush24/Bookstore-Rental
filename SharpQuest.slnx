@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Capstone.Api/Capstone.Api.csproj" />
     <Project Path="src/Capstone.App/Capstone.App.csproj" />
     <Project Path="src/Capstone.Core/Capstone.Core.csproj" />
+    <Project Path="src/Capstone.Ui/Capstone.Ui.csproj" Id="bf892cf7-af12-4328-8eac-f8c1b96a9118" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Capstone.Tests/Capstone.Tests.csproj" />
@@ -10,5 +12,4 @@
     <Project Path="contracts/SharpQuest.Contracts.Tests/SharpQuest.Contracts.Tests.csproj" />
     <Project Path="contracts/SharpQuest.Contracts/SharpQuest.Contracts.csproj" />
   </Folder>
-  <Project Path="Capstone.Ui/Capstone.Ui.csproj" Id="bf892cf7-af12-4328-8eac-f8c1b96a9118" />
 </Solution>

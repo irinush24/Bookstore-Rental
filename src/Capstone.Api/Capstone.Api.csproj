@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    Lab 10: the third front end — HTTP. Like the console app and the window, it is thin: it calls into Capstone.Core.
+    The key that unlocks POST and DELETE lives in configuration (user secrets), never here.
+    The command to set it is at the top of Program.cs.
+  -->
+  <PropertyGroup>
+    <UserSecretsId>capstone-api-bookstore-rental</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Capstone.Core\Capstone.Core.csproj" />
+  </ItemGroup>
+</Project>

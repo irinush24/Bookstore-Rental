@@ -1,0 +1,440 @@
+﻿<Window x:Class="Capstone.Ui.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:books="clr-namespace:Capstone.Core.Model;assembly=Capstone.Core"
+        Title="Bookstore Catalogue"
+        Height="600" Width="720"
+        MinHeight="440" MinWidth="540"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F2EC"
+        FontFamily="Segoe UI"
+        Foreground="#2B2E2B">
+
+    <Window.Resources>
+        <!-- Palette Brushes -->
+        <SolidColorBrush x:Key="SageAccent" Color="#4A6151" />
+        <SolidColorBrush x:Key="SageHover" Color="#3A4D40" />
+        <SolidColorBrush x:Key="SageTint" Color="#E3EAE5" />
+        <SolidColorBrush x:Key="CardSurface" Color="#FAF9F6" />
+        <SolidColorBrush x:Key="BorderBrush" Color="#D6D4CC" />
+        <SolidColorBrush x:Key="MutedText" Color="#666B66" />
+        <SolidColorBrush x:Key="Danger" Color="#B5483B" />
+        <SolidColorBrush x:Key="DangerHover" Color="#963A2F" />
+        <SolidColorBrush x:Key="DangerTint" Color="#F6E3E0" />
+        <SolidColorBrush x:Key="AmberTint" Color="#F4EAD5" />
+        <SolidColorBrush x:Key="AmberText" Color="#8A6420" />
+
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- Rounded Button Style -->
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource SageAccent}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource SageHover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Background" Value="#C9CDC7" />
+                                <Setter Property="Foreground" Value="#F3F2EC" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Secondary / Outline Button Style (for Clear) -->
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{StaticResource SageAccent}"
+                                BorderThickness="1.2"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource SageTint}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#C9CDC7" />
+                                <Setter Property="Foreground" Value="#A5A8A3" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Danger Button Style (for Delete) -->
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Danger}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource DangerHover}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Background" Value="#D9CFCC" />
+                                <Setter Property="Foreground" Value="#F3F2EC" />
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Small trash-can button shown on each row while it is hovered or selected -->
+        <Style x:Key="RowDeleteButton" TargetType="Button">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+            <Setter Property="ToolTip" Value="Delete this book" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Visibility" Value="Hidden" />
+            <Setter Property="Content" Value="&#xE74D;" />
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" Background="Transparent" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource DangerTint}" />
+                                <Setter Property="Foreground" Value="{StaticResource Danger}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Status pill on each row -->
+        <Style x:Key="Pill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="9,2" />
+            <Setter Property="Margin" Value="10,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Clean Search TextBox Style -->
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource CardSurface}" />
+            <Setter Property="Foreground" Value="#2B2E2B" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1.2" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="2,0" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{StaticResource SageAccent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ListBox Item Style -->
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="12,8,6,8" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ItemBorder"
+                                Background="Transparent"
+                                BorderBrush="Transparent"
+                                BorderThickness="3,0,0,0"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#ECEBE4" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource SageTint}" />
+                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource SageAccent}" />
+                                <Setter Property="Foreground" Value="{StaticResource SageHover}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Row for a book on the shelf -->
+        <DataTemplate DataType="{x:Type books:AvailableBook}">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right"
+                        Style="{StaticResource RowDeleteButton}"
+                        Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                        CommandParameter="{Binding}" />
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding Price, StringFormat={}{0:C2}}"
+                           FontSize="13.5"
+                           Margin="12,0"
+                           VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{StaticResource SageTint}">
+                    <TextBlock Text="Available" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SageAccent}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,1,0,0">
+                        <Run Text="Shelf" /> <Run Text="{Binding ShelfName, Mode=OneWay}" />
+                        <Run Text="  ·  " /><Run Text="{Binding Id, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+
+        <!-- Row for a book that is out with a customer -->
+        <DataTemplate DataType="{x:Type books:BorrowedBook}">
+            <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right"
+                        Style="{StaticResource RowDeleteButton}"
+                        Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                        CommandParameter="{Binding}" />
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding Price, StringFormat={}{0:C2}}"
+                           FontSize="13.5"
+                           Margin="12,0"
+                           VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{StaticResource AmberTint}">
+                    <TextBlock Text="Borrowed" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AmberText}" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,1,0,0">
+                        <Run Text="Borrowed by" /> <Run Text="{Binding BorrowerId, Mode=OneWay}" />
+                        <Run Text="  ·  " /><Run Text="{Binding Id, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="22">
+
+        <!-- Header -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Border DockPanel.Dock="Right"
+                    Background="{StaticResource SageTint}"
+                    CornerRadius="12"
+                    Padding="12,4"
+                    VerticalAlignment="Center">
+                <TextBlock Foreground="{StaticResource SageAccent}" FontSize="13">
+                    <Run Text="{Binding Count, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="of" />
+                    <Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="books" />
+                </TextBlock>
+            </Border>
+
+            <StackPanel>
+                <TextBlock Text="Bookstore Catalogue"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource SageAccent}" />
+                <TextBlock Text="Search, inspect, and manage your collection"
+                           FontSize="12.5"
+                           Foreground="{StaticResource MutedText}"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Search Bar -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right"
+                    Content="Clear"
+                    Style="{StaticResource SecondaryButton}"
+                    Margin="10,0,0,0"
+                    Command="{Binding ClearFilterCommand}" />
+            <Grid>
+                <TextBox x:Name="SearchBox"
+                         Text="{Binding Filter, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <!-- Placeholder, shown only while the box is empty -->
+                <TextBlock Text="Search by title…"
+                           Margin="13,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="13.5"
+                           Foreground="#A5A8A3"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </DockPanel>
+
+        <!-- Status line: what just happened, plus a keyboard hint -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="2,10,2,0">
+            <TextBlock DockPanel.Dock="Right"
+                       Text="Tip: select a book and press Del to delete it"
+                       FontSize="11.5"
+                       Foreground="{StaticResource MutedText}" />
+            <TextBlock Text="{Binding Status}"
+                       FontSize="12"
+                       Foreground="{StaticResource Danger}"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+
+        <!-- Bottom Details Card -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{StaticResource CardSurface}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                Margin="0,14,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Right"
+                        Style="{StaticResource DangerButton}"
+                        VerticalAlignment="Center"
+                        Margin="16,0,0,0"
+                        ToolTip="Delete the selected book (Del)"
+                        Command="{Binding RemoveCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;"
+                                   FontFamily="{StaticResource IconFont}"
+                                   FontWeight="Normal"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,8,0" />
+                        <TextBlock Text="Delete" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="SELECTED ITEM"
+                               FontSize="10.5"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource SageAccent}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding Details}"
+                               FontSize="13.5"
+                               Foreground="#2B2E2B"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Book List Card -->
+        <Border Background="{StaticResource CardSurface}"
+                BorderBrush="{StaticResource BorderBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6">
+            <Grid>
+                <ListBox ItemsSource="{Binding Items}"
+                         SelectedItem="{Binding Selected, Mode=TwoWay}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.InputBindings>
+                        <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
+                    </ListBox.InputBindings>
+                </ListBox>
+
+                <!-- Empty state -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <TextBlock Text="&#xE8F1;"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="34"
+                               HorizontalAlignment="Center"
+                               Foreground="#C9CDC7" />
+                    <TextBlock Text="No books to show"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,10,0,2"
+                               Foreground="{StaticResource MutedText}" />
+                    <TextBlock Text="Try a different search, or add some books."
+                               FontSize="12.5"
+                               HorizontalAlignment="Center"
+                               Foreground="#A5A8A3" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+    </DockPanel>
+</Window>
