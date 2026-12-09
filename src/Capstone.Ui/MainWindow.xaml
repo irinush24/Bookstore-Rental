@@ -145,10 +145,10 @@
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
-                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
                     <Setter Property="Visibility" Value="Visible" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
                     <Setter Property="Visibility" Value="Visible" />
                 </DataTrigger>
             </Style.Triggers>
@@ -191,87 +191,97 @@
             </Setter>
         </Style>
 
-        <!-- ListBox Item Style -->
-        <Style TargetType="ListBoxItem">
-            <Setter Property="Padding" Value="12,8,6,8" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="FontSize" Value="14" />
+        <!-- Grid column titles: click one to sort, click again to flip the direction -->
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="10,6" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding}" />
+                            <TextBlock x:Name="Arrow" Margin="6,0,0,0" FontSize="10" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Ascending">
+                                <Setter TargetName="Arrow" Property="Text" Value="▲" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding SortDirection, RelativeSource={RelativeSource AncestorType=DataGridColumnHeader}}" Value="Descending">
+                                <Setter TargetName="Arrow" Property="Text" Value="▼" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SageTint}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#ECEBE4" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource SageTint}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="ItemBorder"
-                                Background="Transparent"
-                                BorderBrush="Transparent"
-                                BorderThickness="3,0,0,0"
-                                CornerRadius="5"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter />
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="#ECEBE4" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBorder" Property="Background" Value="{StaticResource SageTint}" />
-                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{StaticResource SageAccent}" />
-                                <Setter Property="Foreground" Value="{StaticResource SageHover}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Foreground" Value="{StaticResource SageHover}" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
-        <!-- Row for a book on the shelf -->
+        <!-- Status cell for a book on the shelf -->
         <DataTemplate DataType="{x:Type books:AvailableBook}">
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right"
-                        Style="{StaticResource RowDeleteButton}"
-                        Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                        CommandParameter="{Binding}" />
-                <TextBlock DockPanel.Dock="Right"
-                           Text="{Binding Price, StringFormat={}{0:C2}}"
-                           FontSize="13.5"
-                           Margin="12,0"
-                           VerticalAlignment="Center" />
-                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{StaticResource SageTint}">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Pill}" Margin="0" Background="{StaticResource SageTint}">
                     <TextBlock Text="Available" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SageAccent}" />
                 </Border>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,1,0,0">
-                        <Run Text="Shelf" /> <Run Text="{Binding ShelfName, Mode=OneWay}" />
-                        <Run Text="  ·  " /><Run Text="{Binding Id, Mode=OneWay}" />
-                    </TextBlock>
-                </StackPanel>
-            </DockPanel>
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Run Text="Shelf" /> <Run Text="{Binding ShelfName, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
         </DataTemplate>
 
-        <!-- Row for a book that is out with a customer -->
+        <!-- Status cell for a book that is out with a customer -->
         <DataTemplate DataType="{x:Type books:BorrowedBook}">
-            <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right"
-                        Style="{StaticResource RowDeleteButton}"
-                        Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                        CommandParameter="{Binding}" />
-                <TextBlock DockPanel.Dock="Right"
-                           Text="{Binding Price, StringFormat={}{0:C2}}"
-                           FontSize="13.5"
-                           Margin="12,0"
-                           VerticalAlignment="Center" />
-                <Border DockPanel.Dock="Right" Style="{StaticResource Pill}" Background="{StaticResource AmberTint}">
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource Pill}" Margin="0" Background="{StaticResource AmberTint}">
                     <TextBlock Text="Borrowed" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AmberText}" />
                 </Border>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="0,1,0,0">
-                        <Run Text="Borrowed by" /> <Run Text="{Binding BorrowerId, Mode=OneWay}" />
-                        <Run Text="  ·  " /><Run Text="{Binding Id, Mode=OneWay}" />
-                    </TextBlock>
-                </StackPanel>
-            </DockPanel>
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Run Text="by" /> <Run Text="{Binding BorrowerId, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
         </DataTemplate>
     </Window.Resources>
 
@@ -393,15 +403,49 @@
                 CornerRadius="8"
                 Padding="6">
             <Grid>
-                <ListBox ItemsSource="{Binding Items}"
-                         SelectedItem="{Binding Selected, Mode=TwoWay}"
-                         Background="Transparent"
-                         BorderThickness="0"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.InputBindings>
+                <!-- Sorting is done by the view model (Sorting event in MainWindow.xaml.cs), not by the grid -->
+                <DataGrid ItemsSource="{Binding Items}"
+                          SelectedItem="{Binding Selected, Mode=TwoWay}"
+                          Sorting="OnSorting"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          CanUserAddRows="False"
+                          CanUserDeleteRows="False"
+                          CanUserReorderColumns="False"
+                          CanUserResizeRows="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          RowBackground="Transparent"
+                          BorderThickness="0"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <DataGrid.InputBindings>
                         <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
-                    </ListBox.InputBindings>
-                </ListBox>
+                    </DataGrid.InputBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="CATALOGUE NO." Binding="{Binding Id}" SortMemberPath="Id" Width="Auto" />
+                        <DataGridTextColumn Header="TITLE" Binding="{Binding DisplayName}" SortMemberPath="Title" Width="*" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="GENRE" Binding="{Binding Category}" SortMemberPath="Genre" Width="Auto" />
+                        <DataGridTemplateColumn Header="STATUS" SortMemberPath="Status" Width="Auto">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentPresenter Content="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="PRICE" Binding="{Binding Price, StringFormat={}{0:C2}}" SortMemberPath="Price" Width="Auto" />
+                        <DataGridTemplateColumn CanUserSort="False" Width="44">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource RowDeleteButton}"
+                                            Command="{Binding DataContext.DeleteItemCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
 
                 <!-- Empty state -->
                 <StackPanel HorizontalAlignment="Center"

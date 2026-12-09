@@ -1,24 +1,28 @@
-﻿using System.Text;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Capstone.Core.ViewModels;
 
 namespace Capstone.Ui
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
         public MainWindow()
         {
             InitializeComponent();
+        }
+
+        /// <summary>A click on a column title: the view model sorts with that column's key, the grid only shows the arrow.</summary>
+        private void OnSorting(object sender, DataGridSortingEventArgs e)
+        {
+            e.Handled = true;
+            if (DataContext is not CatalogueViewModel vm) return;
+
+            vm.SortBy(e.Column.SortMemberPath);
+
+            foreach (var column in ((DataGrid)sender).Columns)
+                column.SortDirection = null;
+            e.Column.SortDirection = vm.SortDescending ? ListSortDirection.Descending : ListSortDirection.Ascending;
         }
     }
 }

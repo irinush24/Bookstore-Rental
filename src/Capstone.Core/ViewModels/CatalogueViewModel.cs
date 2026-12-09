@@ -19,7 +19,25 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private readonly RelayCommand _clearFilterCommand;
     private readonly RelayCommand _addCommand;
 
+    /// <summary>Sort keys, one per grid column: each turns a book into the value that column sorts by.</summary>
+    private static readonly Dictionary<string, Func<IItem, object?>> SortKeys = new()
+    {
+        ["Id"] = item => item.Id,
+        ["Title"] = item => item.DisplayName,
+        ["Genre"] = item => (item as Book)?.Category.ToString(),
+        ["Status"] = item => item switch
+        {
+            AvailableBook a => "available " + a.ShelfName,
+            BorrowedBook b => "out " + b.BorrowerId,
+            _ => Book.Classify(item),
+        },
+        ["Price"] = item => (item as Book)?.Price,
+    };
+
     private string _filter = string.Empty;
+    private Func<IItem, bool> _matchesFilter = _ => true;
+    private Func<IItem, object?>? _sortKey;
+    private bool _sortDescending;
     private string _status = string.Empty;
     private IItem? _selected;
 
@@ -84,10 +102,40 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
             if (wanted == _filter) return;
 
             _filter = wanted;
+            _matchesFilter = MakeFilter(wanted);
             Announce();
             _clearFilterCommand.RaiseCanExecuteChanged();
             Refill();
         }
+    }
+
+    /// <summary>The column the list is sorted by, or null for store order.</summary>
+    public string? SortColumn { get; private set; }
+
+    public bool SortDescending => _sortDescending;
+
+    /// <summary>
+    /// Sorts by the named column (a key of <see cref="SortKeys"/>). Sorting by the same column again
+    /// flips the direction; an unknown column goes back to store order.
+    /// </summary>
+    public void SortBy(string? column)
+    {
+        if (column is null || !SortKeys.TryGetValue(column, out var key))
+        {
+            SortColumn = null;
+            _sortKey = null;
+            _sortDescending = false;
+        }
+        else
+        {
+            _sortDescending = column == SortColumn && !_sortDescending;
+            SortColumn = column;
+            _sortKey = key;
+        }
+
+        Announce(nameof(SortColumn));
+        Announce(nameof(SortDescending));
+        Refill();
     }
 
     public IItem? Selected
@@ -121,11 +169,16 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private void OnItemAdded(IItem item)
     {
         Announce(nameof(TotalCount));
-        if (MatchesFilter(item))
+        if (!_matchesFilter(item)) return;
+
+        if (_sortKey is not null)
         {
-            _shown.Add(item);
-            Announce(nameof(Count));
+            Refill(); // keeps the new book in its sorted place
+            return;
         }
+
+        _shown.Add(item);
+        Announce(nameof(Count));
     }
 
     private void OnItemRemoved(IItem item)
@@ -152,27 +205,33 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     {
         var previousCount = _shown.Count;
 
-        _shown.Clear();
-        foreach (var item in _library)
+        IEnumerable<IItem> visible = _library.Where(_matchesFilter);
+        if (_sortKey is not null)
         {
-            if (MatchesFilter(item))
-                _shown.Add(item);
+            visible = _sortDescending
+                ? visible.OrderByDescending(_sortKey, Comparer<object?>.Default)
+                : visible.OrderBy(_sortKey, Comparer<object?>.Default);
         }
+
+        var selected = Selected;
+        _shown.Clear();
+        foreach (var item in visible)
+            _shown.Add(item);
 
         if (_shown.Count != previousCount)
         {
             Announce(nameof(Count));
         }
 
-        if (Selected is not null && !_shown.Contains(Selected))
-        {
-            Selected = null;
-        }
+        // Clearing the list makes the grid drop its selection; put it back if the book is still shown.
+        Selected = selected is not null && _shown.Contains(selected) ? selected : null;
     }
 
-    private bool MatchesFilter(IItem item) =>
-        string.IsNullOrEmpty(_filter) ||
-        item.DisplayName.Contains(_filter, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The predicate for a search text: which books stay in the list.</summary>
+    private static Func<IItem, bool> MakeFilter(string filter) =>
+        string.IsNullOrEmpty(filter)
+            ? _ => true
+            : item => item.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase);
 
     private void Announce([CallerMemberName] string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));

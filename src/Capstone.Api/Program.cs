@@ -11,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var wiring = new Lab10Wiring();
 wiring.AddServices(builder.Services);
+builder.Services.AddHostedService<DueDateReminderWorker>(); // daily "due back soon" emails
 
 var app = builder.Build();
 wiring.MapEndpoints(app);
