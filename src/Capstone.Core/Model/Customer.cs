@@ -1,28 +1,32 @@
-﻿namespace Capstone.Core.Model;
+namespace Capstone.Core.Model;
 
 /// <summary>
-/// Someone who rents books. A customer is never in the store itself; in the Lab 11 database a
-/// customer is the "group" side of the relationship: one customer, many borrowed copies.
+/// Someone who rents books: the parent side of "a customer has the books they're renting".
+/// The books point here (<see cref="Book.Borrower"/>); a second list on this side could only disagree with them.
 /// </summary>
-public sealed class Customer : IUser
+public sealed record Customer : IUser
 {
-    private readonly List<Book> _borrowed = [];
+    private readonly string _name = "";
+    private readonly string _phone = "";
 
-    public required string UserName { get; init; }
+    public required int Id { get; init; }
 
-    /// <summary>What this customer currently has. A snapshot, so nobody can edit it from outside.</summary>
-    public IReadOnlyList<Book> BorrowedBooks => _borrowed.ToArray();
-
-    public void Borrow(Book book)
+    public required string Name
     {
-        ArgumentNullException.ThrowIfNull(book);
-        if (!_borrowed.Contains(book))
-            _borrowed.Add(book);
+        get => _name;
+        init => _name = string.IsNullOrWhiteSpace(value)
+            ? throw new ArgumentException("A customer needs a name.", nameof(Name))
+            : value.Trim();
     }
 
-    public void Return(Book book)
+    public string Phone
     {
-        ArgumentNullException.ThrowIfNull(book);
-        _borrowed.Remove(book);
+        get => _phone;
+        init => _phone = value?.Trim() ?? "";
     }
+
+    /// <summary>Null for customers from before the shop wrote it down.</summary>
+    public DateOnly? MemberSince { get; init; }
+
+    public override string ToString() => Name;
 }

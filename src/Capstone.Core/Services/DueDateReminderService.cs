@@ -10,9 +10,9 @@ namespace Capstone.Core.Services;
 /// </summary>
 public sealed class DueDateReminderService(EmailNotificationService email, int daysAhead = 3)
 {
-    public IReadOnlyList<BorrowedBook> DueSoon(IEnumerable<IItem> items, DateOnly today) =>
-        items.OfType<BorrowedBook>()
-             .Where(b => b.DueDate >= today && b.DueDate <= today.AddDays(daysAhead))
+    public IReadOnlyList<Book> DueSoon(IEnumerable<IItem> items, DateOnly today) =>
+        items.OfType<Book>()
+             .Where(b => b.IsOut && b.DueDate >= today && b.DueDate <= today.AddDays(daysAhead))
              .ToList();
 
     /// <returns>How many reminders were sent.</returns>

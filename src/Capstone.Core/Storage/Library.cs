@@ -15,6 +15,8 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
 {
     private readonly List<Book> _ordered = [];
     private readonly Dictionary<string, Book> _byId = new(StringComparer.Ordinal);
+    private readonly List<Customer> _customers = [];
+    private readonly List<Rental> _rentals = [];
 
     /// <summary>Raised after a book is really in. Only this class can raise it.</summary>
     public event Action<IItem>? ItemAdded;
@@ -26,7 +28,16 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
     public event Action<IItem, IItem>? ItemReplaced;
 
     /// <summary>Raised by <see cref="CheckForOverdueBooks"/> for every copy that is late, with who has it.</summary>
-    public event Action<BorrowedBook, string>? BookOverdue;
+    public event Action<Book, Customer>? BookOverdue;
+
+    /// <summary>Raised after a customer was added or removed.</summary>
+    public event Action? CustomersChanged;
+
+    /// <summary>In the order they joined. A snapshot.</summary>
+    public IReadOnlyList<Customer> Customers => _customers.ToArray();
+
+    /// <summary>Every rental that ended, oldest first, with the fee it cost. A snapshot.</summary>
+    public IReadOnlyList<Rental> Rentals => _rentals.ToArray();
 
     public int Count => _ordered.Count;
 
@@ -35,6 +46,8 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
         ArgumentNullException.ThrowIfNull(item);
         if (item is not Book book)
             throw new ArgumentException($"The library only holds books, not {item.GetType().Name}.", nameof(item));
+
+        RequireKnownBorrower(book);
 
         if (!_byId.TryAdd(book.Id, book))
             throw new ArgumentException($"A book with Id '{book.Id}' is already in the library.", nameof(item));
@@ -89,7 +102,7 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
 
     /// <summary>
     /// Swaps the book with the same Id for <paramref name="item"/>, keeping its place in the order.
-    /// This is how an edit is saved: titles, shelves and borrowers are fixed once a book is made.
+    /// This is how an edit is saved: a book never changes once it is made.
     /// </summary>
     public void Replace(IItem item)
     {
@@ -98,50 +111,100 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
             throw new ArgumentException($"The library only holds books, not {item.GetType().Name}.", nameof(item));
         if (!_byId.TryGetValue(book.Id, out var old))
             throw new ArgumentException($"There is no book with Id '{book.Id}' to replace.", nameof(item));
+        RequireKnownBorrower(book);
 
         _byId[book.Id] = book;
         _ordered[_ordered.IndexOf(old)] = book;
         ItemReplaced?.Invoke(old, book);
     }
 
+    /// <summary>A borrower who isn't in <see cref="Customers"/> would be lost the next time the library is saved.</summary>
+    private void RequireKnownBorrower(Book book)
+    {
+        if (book.Borrower is { } borrower && !_customers.Contains(borrower))
+            throw new ArgumentException($"'{book.DisplayName}' is lent to '{borrower}', who isn't a customer here.", nameof(book));
+    }
+
+    // ───────── Customers ─────────
+
+    /// <summary>Adds someone new under the next free number. Names are unique, ignoring case: the dropdown shows nothing else.</summary>
+    public Customer AddCustomer(string name, string phone = "", DateOnly? memberSince = null)
+    {
+        var customer = new Customer
+        {
+            Id = _customers.Select(c => c.Id).DefaultIfEmpty(0).Max() + 1, Name = name, Phone = phone, MemberSince = memberSince,
+        };
+        AddCustomer(customer);
+        return customer;
+    }
+
+    /// <summary>Adds a customer who already has a number, such as one read from the file.</summary>
+    public void AddCustomer(Customer customer)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+        if (_customers.Any(c => c.Id == customer.Id || string.Equals(c.Name, customer.Name, StringComparison.OrdinalIgnoreCase)))
+            throw new ArgumentException($"There is already a customer called '{customer.Name}' or numbered {customer.Id}.", nameof(customer));
+
+        _customers.Add(customer);
+        CustomersChanged?.Invoke();
+    }
+
     /// <summary>
-    /// Hands the copy to a customer. It is due back after the rental period of its genre.
-    /// Throws <see cref="ArgumentException"/> for an unknown Id or a blank customer, and
+    /// Returns everything the customer has, then removes them. Gives back those returns, with any fees;
+    /// null when there is no such customer. Their past rentals stay.
+    /// </summary>
+    public IReadOnlyList<Rental>? RemoveCustomer(int customerId, DateOnly today)
+    {
+        if (_customers.Find(c => c.Id == customerId) is not { } customer) return null;
+
+        var returned = _ordered.Where(b => b.Borrower == customer).ToList().Select(b => Return(b.Id, today)).ToList();
+        _customers.Remove(customer);
+        CustomersChanged?.Invoke();
+        return returned;
+    }
+
+    // ───────── Renting ─────────
+
+    /// <summary>
+    /// Hands the copy to a customer. It is due back after the rental period of its kind.
+    /// Throws <see cref="ArgumentException"/> for an unknown book or customer, and
     /// <see cref="InvalidOperationException"/> when somebody already has it.
     /// </summary>
-    public BorrowedBook Rent(string id, string customer, DateOnly today)
+    public Book Rent(string id, int customerId, DateOnly today)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(customer);
-        if (FindById(id) is not { } found)
-            throw new ArgumentException($"There is no book with Id '{id}'.", nameof(id));
-        if (found is not AvailableBook book)
-            throw new InvalidOperationException($"'{found.DisplayName}' is already out.");
+        var book = Find(id);
+        var customer = _customers.Find(c => c.Id == customerId)
+            ?? throw new ArgumentException($"There is no customer number {customerId}.", nameof(customerId));
+        if (book.IsOut)
+            throw new InvalidOperationException($"'{book.DisplayName}' is already out.");
 
-        var rented = new BorrowedBook
-        {
-            Id = book.Id, DisplayName = book.DisplayName, Author = book.Author, Category = book.Category, Price = book.Price,
-            BorrowerId = customer, DueDate = today.AddDays(LateFees.TermsFor(book.Category).Days), ShelfName = book.ShelfName,
-        };
+        var rented = book with { Borrower = customer, DueDate = today.AddDays(book.RentalDays) };
         Replace(rented);
         return rented;
     }
 
-    /// <summary>Puts the copy back on its shelf and returns the late fee the customer owes (0 when on time).</summary>
-    public Money Return(string id, DateOnly today)
+    /// <summary>Puts the copy back on its shelf. The result, also kept in <see cref="Rentals"/>, says what the customer owes.</summary>
+    public Rental Return(string id, DateOnly today)
     {
-        if (FindById(id) is not { } found)
-            throw new ArgumentException($"There is no book with Id '{id}'.", nameof(id));
-        if (found is not BorrowedBook book)
-            throw new InvalidOperationException($"'{found.DisplayName}' isn't out with anyone.");
+        var book = Find(id);
+        if (book.Borrower is null)
+            throw new InvalidOperationException($"'{book.DisplayName}' isn't out with anyone.");
 
-        var fee = LateFees.For(book, today);
-        Replace(new AvailableBook
+        var rental = new Rental
         {
-            Id = book.Id, DisplayName = book.DisplayName, Author = book.Author, Category = book.Category, Price = book.Price,
-            ShelfName = book.ShelfName,
-        });
-        return fee;
+            Title = book.DisplayName, Author = book.Author, Customer = book.Borrower.Name,
+            DueDate = book.DueDate, ReturnedOn = today, Fee = book.LateFee(today),
+        };
+        _rentals.Add(rental); // before Replace: its event saves the library, and the fee has to be in that save
+        Replace(book with { Borrower = null, DueDate = null });
+        return rental;
     }
+
+    /// <summary>Puts back rentals read from the file.</summary>
+    public void RestoreRentals(IEnumerable<Rental> rentals) => _rentals.AddRange(rentals);
+
+    private Book Find(string id) =>
+        (Book?)FindById(id) ?? throw new ArgumentException($"There is no book with Id '{id}'.", nameof(id));
 
     /// <summary>By position, in the order books were added.</summary>
     public IItem this[int index]
@@ -220,7 +283,7 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
     /// <summary>Raises <see cref="BookOverdue"/> for every borrowed copy whose due date is before <paramref name="today"/>.</summary>
     public void CheckForOverdueBooks(DateOnly today)
     {
-        foreach (var book in _ordered.OfType<BorrowedBook>().Where(b => b.IsOverdue(today)).ToList())
-            BookOverdue?.Invoke(book, book.BorrowerId);
+        foreach (var book in _ordered.Where(b => b.IsOverdue(today)).ToList())
+            BookOverdue?.Invoke(book, book.Borrower!);
     }
 }

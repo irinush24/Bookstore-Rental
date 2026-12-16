@@ -4,38 +4,27 @@ using SharpQuest.Contracts;
 
 namespace Capstone.Core.Wiring;
 
-/// <summary>The two kinds of copy, and the other factory every later wiring borrows.</summary>
+/// <summary>The three kinds of copy, and the other factory every later wiring borrows.</summary>
 public sealed class Lab04Wiring : ILab04Wiring
 {
     private readonly Lab02Wiring _lab02 = new();
 
     public Type BaseType => typeof(Book);
 
-    public IReadOnlyList<Type> KindTypes => [typeof(AvailableBook), typeof(BorrowedBook)];
+    public IReadOnlyList<Type> KindTypes => [typeof(Novel), typeof(Textbook), typeof(Comic)];
 
     public IItemStore CreateStore() => _lab02.CreateStore();
 
-    public IItem CreateOfKind(int kindIndex, int seed) => kindIndex switch
+    public IItem CreateOfKind(int kindIndex, int seed)
     {
-        0 => new AvailableBook
+        var kind = KindTypes[kindIndex].Name;
+        return Book.Create(kind, $"{kind.ToLowerInvariant()}-{seed}", Lab02Wiring.TitleFor(seed))! with
         {
-            Id = $"available-{seed}",
-            DisplayName = Lab02Wiring.TitleFor(seed),
             Category = Lab02Wiring.GenreFor(seed),
             Price = Lab02Wiring.PriceFor(seed),
             ShelfName = $"Shelf {seed}",
-        },
-        1 => new BorrowedBook
-        {
-            Id = $"borrowed-{seed}",
-            DisplayName = Lab02Wiring.TitleFor(seed),
-            Category = Lab02Wiring.GenreFor(seed),
-            Price = Lab02Wiring.PriceFor(seed),
-            BorrowerId = $"customer-{seed}",
-            DueDate = new DateOnly(2026, 12, 1).AddDays(Math.Abs(seed) % 28),
-        },
-        _ => throw new ArgumentOutOfRangeException(nameof(kindIndex), kindIndex, $"There are {KindTypes.Count} kinds."),
-    };
+        };
+    }
 
     public string Describe(IItem item) => ((Book)item).Describe();
 

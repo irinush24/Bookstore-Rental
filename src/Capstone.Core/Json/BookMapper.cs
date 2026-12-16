@@ -47,11 +47,9 @@ public sealed class BookMapper : IItemMapper
 
     public static BookDto ToDto(IItem item) => item switch
     {
-        BorrowedBook b => new BookDto(nameof(BorrowedBook), b.Id, b.DisplayName, b.Category, b.Price.Amount,
-            ShelfName: NullIfBlank(b.ShelfName), BorrowerId: b.BorrowerId, DueDate: b.DueDate,
-            Author: NullIfBlank(b.Author), Currency: b.Price.Currency),
-        AvailableBook a => new BookDto(nameof(AvailableBook), a.Id, a.DisplayName, a.Category, a.Price.Amount,
-            ShelfName: a.ShelfName, Author: NullIfBlank(a.Author), Currency: a.Price.Currency),
+        Book b => new BookDto(b.Kind, b.Id, b.DisplayName, b.Category, b.Price.Amount, b.ShelfName,
+            DueDate: b.IsOut ? b.DueDate : null, Author: NullIfBlank(b.Author), Currency: b.Price.Currency,
+            CustomerId: b.Borrower?.Id),
         null => throw new ArgumentNullException(nameof(item)),
         _ => throw new ArgumentException($"This mapper only knows books, not {item.GetType().Name}.", nameof(item)),
     };
@@ -59,8 +57,11 @@ public sealed class BookMapper : IItemMapper
     // No author is left out of the JSON entirely, like the other optional fields.
     private static string? NullIfBlank(string text) => text.Length == 0 ? null : text;
 
-    /// <summary>Null when the DTO is missing something a book cannot exist without.</summary>
-    public static Book? FromDto(BookDto dto)
+    /// <summary>
+    /// Null when the DTO is missing something a book cannot exist without, or is lent to somebody
+    /// <paramref name="findCustomer"/> doesn't know. Without it (a book posted to the API) only books on the shelf are accepted.
+    /// </summary>
+    public static Book? FromDto(BookDto dto, Func<int, Customer?>? findCustomer = null)
     {
         ArgumentNullException.ThrowIfNull(dto);
 
@@ -71,47 +72,24 @@ public sealed class BookMapper : IItemMapper
         // No currency: a file from before prices had one.
         var price = new Money(dto.Price ?? 0, string.IsNullOrWhiteSpace(dto.Currency) ? Money.DefaultCurrency : dto.Currency);
 
-        // The JSON decides which kind this is. Files written before Kind existed still read:
-        // a row with a borrower is a borrowed copy.
-        var kind = dto.Kind ?? (string.IsNullOrWhiteSpace(dto.BorrowerId) ? nameof(AvailableBook) : nameof(BorrowedBook));
+        var borrower = dto.CustomerId is { } id ? findCustomer?.Invoke(id) : null;
+        if (borrower is null && (dto.CustomerId is not null || !string.IsNullOrWhiteSpace(dto.BorrowerId))) return null;
 
-        try
-        {
-            if (string.Equals(kind, nameof(BorrowedBook), StringComparison.OrdinalIgnoreCase))
+        // Files from before the kinds were Novel, Textbook and Comic said whether the book was out instead.
+        var kind = dto.Kind is null or "AvailableBook" or "BorrowedBook" ? nameof(Novel) : dto.Kind;
+
+        // Null for a kind we don't know.
+        return Book.Create(kind, dto.Id, dto.DisplayName) is { } book
+            ? book with
             {
-                if (string.IsNullOrWhiteSpace(dto.BorrowerId)) return null;
-                return new BorrowedBook
-                {
-                    Id = dto.Id,
-                    DisplayName = dto.DisplayName,
-                    Category = dto.Category ?? default,
-                    Price = price,
-                    BorrowerId = dto.BorrowerId,
-                    // Older files wrote "no due date" as year 1.
-                    DueDate = dto.DueDate == DateOnly.MinValue ? null : dto.DueDate,
-                    ShelfName = dto.ShelfName ?? "",
-                    Author = dto.Author ?? "",
-                };
+                Author = dto.Author ?? "",
+                Category = dto.Category ?? default,
+                Price = price,
+                ShelfName = dto.ShelfName ?? "",
+                Borrower = borrower,
+                // Older files wrote "no due date" as year 1.
+                DueDate = borrower is null || dto.DueDate == DateOnly.MinValue ? null : dto.DueDate,
             }
-
-            if (string.Equals(kind, nameof(AvailableBook), StringComparison.OrdinalIgnoreCase))
-            {
-                return new AvailableBook
-                {
-                    Id = dto.Id,
-                    DisplayName = dto.DisplayName,
-                    Category = dto.Category ?? default,
-                    Price = price,
-                    ShelfName = dto.ShelfName ?? "",
-                    Author = dto.Author ?? "",
-                };
-            }
-        }
-        catch (ArgumentException)
-        {
-            return null; // the model refused a value: same answer as a missing one
-        }
-
-        return null; // a kind we don't know
+            : null;
     }
 }

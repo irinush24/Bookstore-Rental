@@ -1,4 +1,3 @@
-using Capstone.Core.Json;
 using Capstone.Core.Model;
 using Capstone.Core.Queries;
 using Capstone.Core.Reflection;
@@ -6,7 +5,7 @@ using Capstone.Core.Services;
 using Capstone.Core.Storage;
 using Capstone.Core.Storage.Database;
 
-// The console front end: load the shop, list it, warn about overdue copies, keep a SQLite copy, run our own checks.
+// The console front end: load the shop, list the newest books, warn about overdue copies, keep a SQLite copy, run our own checks.
 
 var library = await new LibraryFile().LoadAsync(LibraryFile.DefaultPath);
 
@@ -33,8 +32,7 @@ if (args is ["import", .. var rest] && rest.Length <= 1)
         foreach (var book in authorless)
         {
             if (!authors.TryGetValue(book.Id, out var author)) continue;
-            // Same book with only the author changed: through the mapper, so every other field (and the kind) is kept.
-            library.Replace(BookMapper.FromDto(BookMapper.ToDto(book) with { Author = author })!);
+            library.Replace(book with { Author = author });
             Console.WriteLine($"  author: {book.DisplayName} → {author}");
         }
         Console.WriteLine($"Found authors for {authors.Count} of {authorless.Count} book(s) that had none.\n");
@@ -50,36 +48,32 @@ if (args is ["import", .. var rest] && rest.Length <= 1)
     }
 }
 
-Console.WriteLine($"{library.Count} book(s) in {LibraryFile.DefaultPath}:");
-foreach (var line in library.DescribeAll())
+Console.WriteLine($"{library.Count} book(s) in {LibraryFile.DefaultPath}. Last added:");
+foreach (var line in library.DescribeAll().TakeLast(5)) // the library keeps the order books were added in
     Console.WriteLine($"  {line}");
 
-var email = new EmailNotificationService();
-library.BookOverdue += email.SendEmail;
+Console.WriteLine("\nOverdue notifications:");
+void Print(string message) => Console.WriteLine($"  {message}");
+library.BookOverdue += new EmailNotificationService(Print).SendEmail;
+library.BookOverdue += new SMSNotificationService(Print).SendText;
 var today = DateOnly.FromDateTime(DateTime.Today);
 library.CheckForOverdueBooks(today);
 
-Console.WriteLine("\nFive questions about the shop today:");
+Console.WriteLine("\nThe shop today:");
 Console.WriteLine("  Overdue, most overdue first:");
 foreach (var book in library.Overdue(today))
-    Console.WriteLine($"    {book.DisplayName} · {book.BorrowerId} · due {book.DueDate:yyyy-MM-dd} · owes {LateFees.For(book, today)}");
+    Console.WriteLine($"    {book.DisplayName} · {book.Borrower} · due {book.DueDate:yyyy-MM-dd} · owes {book.LateFee(today)}");
 Console.WriteLine($"  Fees owed: {string.Join(", ", library.FeesOwed(today).Select(f => $"{f.Customer} {f.Owed}"))}");
 Console.WriteLine($"  Every copy out: {string.Join(", ", library.TitlesAllOut())}");
-Console.WriteLine($"  Most late books: {(library.LatestCustomer(today) is { } late ? $"{late.Customer} ({late.LateBooks})" : "nobody")}");
-Console.WriteLine($"  Most rented author: {(library.MostRentedAuthor() is { } top ? $"{top.Author} ({top.CopiesOut} out)" : "nobody")}");
+Console.WriteLine($"  Late most often: {(library.MostOftenLate(today) is { } late ? $"{late.Customer} ({late.Times} times)" : "nobody")}");
+Console.WriteLine($"  Most rented author: {(library.MostRentedAuthor() is { } top ? $"{top.Author} ({top.Times} rentals)" : "nobody")}");
+
+Console.WriteLine($"  Late fees from {library.Rentals.Count} past rentals: {string.Join(", ", library.Rentals.TotalFees())}");
 
 var dbPath = Path.Combine(Path.GetDirectoryName(LibraryFile.DefaultPath)!, "library.db");
 using (var db = LibraryDatabase.Open(dbPath))
 {
-    var mapper = new BookMapper();
-    foreach (var book in library)
-    {
-        var stored = db.FindById(book.Id);
-        if (stored is null)
-            db.Add(book);
-        else if (mapper.ToJson(stored) != mapper.ToJson(book))
-            db.Replace(book); // changed in the file since the last copy (an edit, a new author…)
-    }
+    db.MirrorFrom(library);
     Console.WriteLine($"\n{db.Count} book(s) in {dbPath}; customers: {string.Join(", ", db.Groups())}");
 }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Capstone.Core.Json;
 using Capstone.Core.Model;
 using Capstone.Core.Queries;
@@ -18,16 +19,16 @@ public sealed class LibraryChecks
 
     public LibraryChecks()
     {
-        _library.Add(new AvailableBook { Id = "b1", DisplayName = "Dune", Category = Genre.ScienceFiction, Price = new Money(15.99m), ShelfName = "Sci-Fi 1" });
-        _library.Add(new AvailableBook { Id = "b2", DisplayName = "The Hobbit", Category = Genre.Fantasy, Price = new Money(12.5m), ShelfName = "Fantasy 2" });
-        _library.Add(new BorrowedBook { Id = "b3", DisplayName = "Café Society", Price = new Money(10), BorrowerId = "ana", DueDate = new DateOnly(2026, 12, 1) });
+        _library.Add(new Novel { Id = "b1", DisplayName = "Dune", Category = Genre.ScienceFiction, Price = new Money(15.99m), ShelfName = "Sci-Fi 1" });
+        _library.Add(new Novel { Id = "b2", DisplayName = "The Hobbit", Category = Genre.Fantasy, Price = new Money(12.5m), ShelfName = "Fantasy 2" });
+        _library.Add(new Novel { Id = "b3", DisplayName = "Café Society", Price = new Money(10), Borrower = _library.AddCustomer("ana"), DueDate = new DateOnly(2026, 12, 1) });
     }
 
     [Check]
     public void A_taken_id_is_refused_and_changes_nothing()
     {
         var threw = false;
-        try { _library.Add(new AvailableBook { Id = "b1", DisplayName = "Another Dune" }); }
+        try { _library.Add(new Novel { Id = "b1", DisplayName = "Another Dune" }); }
         catch (ArgumentException) { threw = true; }
 
         Expect(threw, "adding a second 'b1' should throw ArgumentException");
@@ -40,9 +41,9 @@ public sealed class LibraryChecks
         var mapper = new BookMapper();
         foreach (var book in _library.All())
         {
-            var back = mapper.FromJson(mapper.ToJson(book));
+            var back = BookMapper.FromDto(JsonSerializer.Deserialize<BookDto>(mapper.ToJson(book), BookMapper.Options)!, _ => ((Book)book).Borrower);
             Expect(back is not null && back.GetType() == book.GetType(), $"'{book.Id}' came back as {back?.GetType().Name ?? "nothing"}");
-            Expect(back!.ToString() == book.ToString(), $"'{book.Id}' changed on the way through: {back} vs {book}");
+            Expect(back!.Equals(book), $"'{book.Id}' changed on the way through: {back} vs {book}");
         }
     }
 
@@ -66,7 +67,7 @@ public sealed class LibraryChecks
     public void An_overdue_copy_is_announced_with_its_borrower()
     {
         var heard = new List<string>();
-        _library.BookOverdue += (book, borrower) => heard.Add($"{book.Id}:{borrower}");
+        _library.BookOverdue += (book, borrower) => heard.Add($"{book.Id}:{borrower.Name}");
 
         _library.CheckForOverdueBooks(new DateOnly(2026, 12, 9));
 
@@ -76,12 +77,20 @@ public sealed class LibraryChecks
     [Check]
     public void A_late_return_costs_the_daily_rate_and_never_more_than_the_book()
     {
-        var b3 = (BorrowedBook)_library["b3"]!;   // Fiction, 10.00, due 1 December
-        Expect(LateFees.For(b3, new DateOnly(2026, 12, 1)).Amount == 0, "back on the due date should be free");
-        Expect(LateFees.For(b3, new DateOnly(2026, 12, 2)).Amount == 0.50m, "one day late should cost the daily rate");
-        Expect(LateFees.For(b3, new DateOnly(2027, 12, 1)) == b3.Price, "the fee should stop at the book's price");
-        Expect(_library.Return("b3", new DateOnly(2026, 12, 3)).Amount == 1.00m, "two days late should cost two daily rates");
-        Expect(_library["b3"] is AvailableBook, "a returned book should be back on the shelf");
+        var b3 = (Book)_library["b3"]!;   // a novel, 10.00, due 1 December
+        Expect(b3.LateFee(new DateOnly(2026, 12, 1)).Amount == 0, "back on the due date should be free");
+        Expect(b3.LateFee(new DateOnly(2026, 12, 2)).Amount == 0.50m, "one day late should cost the daily rate");
+        Expect(b3.LateFee(new DateOnly(2027, 12, 1)) == b3.Price, "the fee should stop at the book's price");
+        Expect(_library.Return("b3", new DateOnly(2026, 12, 3)).Fee.Amount == 1.00m, "two days late should cost two daily rates");
+        Expect(_library["b3"] is Novel { IsOut: false }, "a returned book should be back on the shelf");
+    }
+
+    [Check]
+    public void Each_kind_has_its_own_rental_period_and_rate()
+    {
+        var kinds = Book.Kinds.Select(k => Book.Create(k, k, k)!).ToList();
+        Expect(kinds.Select(b => b.RentalDays).Distinct().Count() == kinds.Count, "two kinds share a rental period");
+        Expect(kinds.Select(b => b.DailyRate).Distinct().Count() == kinds.Count, "two kinds share a late rate");
     }
 
     [Check]
@@ -95,7 +104,7 @@ public sealed class LibraryChecks
             var back = await file.LoadAsync(path);
 
             Expect(back.Count == _library.Count, $"saved {_library.Count} books, loaded {back.Count}");
-            Expect(back["b3"] is BorrowedBook { BorrowerId: "ana" }, "b3 should come back borrowed by ana");
+            Expect(back["b3"] is Novel { Borrower.Name: "ana" }, "b3 should come back borrowed by ana");
         }
         finally
         {

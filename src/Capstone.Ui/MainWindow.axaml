@@ -4,28 +4,19 @@
         xmlns:books="clr-namespace:Capstone.Core.Model;assembly=Capstone.Core"
         x:Class="Capstone.Ui.MainWindow"
         Title="Bookstore Catalogue"
-        Height="640" Width="1100"
-        MinHeight="480" MinWidth="780"
+        Height="700" Width="1360"
+        MinHeight="640" MinWidth="900"
         WindowStartupLocation="CenterScreen"
         Background="#F3F2EC"
         Foreground="#2B2E2B">
 
     <Window.DataTemplates>
-        <!-- Status cell for a book on the shelf -->
-        <DataTemplate DataType="books:AvailableBook">
+        <!-- Status cell: on the shelf, out, or out and late -->
+        <DataTemplate DataType="books:Book">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border CornerRadius="10" Padding="9,2" Background="{StaticResource SageTint}">
+                <Border CornerRadius="10" Padding="9,2" Background="{StaticResource SageTint}" IsVisible="{Binding !IsOut}">
                     <TextBlock Text="Available" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SageAccent}" />
                 </Border>
-                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
-                    <Run Text="Shelf" /> <Run Text="{Binding ShelfName, Mode=OneWay}" />
-                </TextBlock>
-            </StackPanel>
-        </DataTemplate>
-
-        <!-- Status cell for a book that is out with a customer -->
-        <DataTemplate DataType="books:BorrowedBook">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border CornerRadius="10" Padding="9,2" Background="{StaticResource AmberTint}"
                         IsVisible="{Binding Converter={x:Static ui:MainWindow.IsOnTime}}">
                     <TextBlock Text="Borrowed" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AmberText}" />
@@ -34,9 +25,10 @@
                         IsVisible="{Binding Converter={x:Static ui:MainWindow.IsOverdue}}">
                     <TextBlock Text="Overdue" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Danger}" />
                 </Border>
-                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
-                    <Run Text="by" /> <Run Text="{Binding BorrowerId, Mode=OneWay}" />
-                </TextBlock>
+                <TextBlock Text="{Binding ShelfName, StringFormat='Shelf {0}'}" IsVisible="{Binding !IsOut}"
+                           FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Borrower, StringFormat='by {0}'}" IsVisible="{Binding IsOut}"
+                           FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
     </Window.DataTemplates>
@@ -100,8 +92,8 @@
                     Content="{Binding SubmitLabel}"
                     ToolTip.Tip="Add the new book, or save the one being edited (Enter)"
                     Command="{Binding AddNewBookCommand}" />
-            <TextBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" Watermark="{Binding PlaceLabel}"
-                     AutomationProperties.Name="{Binding PlaceLabel}"
+            <TextBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" Watermark="Shelf"
+                     AutomationProperties.Name="Shelf"
                      Text="{Binding NewShelf}" />
             <TextBox DockPanel.Dock="Right" Width="80" Margin="8,0,0,0" Watermark="Price"
                      AutomationProperties.Name="Price"
@@ -111,6 +103,12 @@
                       AutomationProperties.Name="Genre"
                       ItemsSource="{Binding Genres}"
                       SelectedItem="{Binding NewGenre}" />
+            <ComboBox DockPanel.Dock="Right" Width="112" Margin="8,0,0,0"
+                      VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                      AutomationProperties.Name="Kind"
+                      ToolTip.Tip="Decides how long it may be out and what a late day costs"
+                      ItemsSource="{Binding Kinds}"
+                      SelectedItem="{Binding NewKind}" />
             <TextBox DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" Watermark="Author"
                      AutomationProperties.Name="Author"
                      Text="{Binding NewAuthor}" />
@@ -141,18 +139,24 @@
                 Margin="0,14,0,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center">
-                    <TextBox Width="130" Watermark="Customer"
-                             AutomationProperties.Name="Customer who rents the book"
-                             Text="{Binding RentTo}">
-                        <TextBox.KeyBindings>
-                            <KeyBinding Gesture="Enter" Command="{Binding RentCommand}" />
-                        </TextBox.KeyBindings>
-                    </TextBox>
+                    <!-- A book on the shelf can be rented, a borrowed one returned: it already knows who has it -->
+                    <ComboBox Width="160" PlaceholderText="Customer"
+                              IsVisible="{Binding !((books:Book)Selected).IsOut, FallbackValue=True}"
+                              VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                              AutomationProperties.Name="Customer who rents the book"
+                              ItemsSource="{Binding Customers}"
+                              SelectedItem="{Binding RentTo}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding Customer.Name}" /></DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Content="Rent"
                             ToolTip.Tip="Rent the selected book to this customer"
+                            IsVisible="{Binding !((books:Book)Selected).IsOut, FallbackValue=True}"
                             Command="{Binding RentCommand}" />
                     <Button Content="Return"
                             ToolTip.Tip="Take the selected book back and work out the late fee"
+                            IsVisible="{Binding ((books:Book)Selected).IsOut, FallbackValue=False}"
                             Command="{Binding ReturnCommand}" />
                     <Button Classes="danger"
                             Content="Delete"
@@ -190,15 +194,18 @@
             </DockPanel>
         </Border>
 
-        <!-- Due Back side panel: borrowed copies that are late or due within 3 days -->
+        <!-- Side panel: what is due back, and the customers -->
         <Border DockPanel.Dock="Right"
-                Width="220"
+                Width="260"
                 Margin="14,0,0,0"
                 Background="{StaticResource CardSurface}"
                 BorderBrush="{StaticResource LineBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
-                Padding="14">
+                Padding="14,4,14,14">
+            <TabControl Padding="0,8,0,0">
+            <TabItem Header="Due back" FontSize="14">
+            <!-- Borrowed copies that are late or due within 3 days -->
             <DockPanel>
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
                     <Border DockPanel.Dock="Right" Background="{StaticResource AmberTint}" CornerRadius="10" Padding="8,1">
@@ -226,7 +233,7 @@
                                             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Classes="when" Text="{Binding When}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
                                             <TextBlock FontSize="11.5" Foreground="{StaticResource MutedText}" Margin="0,2,0,0">
-                                                <Run Text="{Binding BorrowerId, Mode=OneWay}" />
+                                                <Run Text="{Binding Borrower, Mode=OneWay}" />
                                                 <Run Text=" · " />
                                                 <Run Text="{Binding DueDate, Mode=OneWay, StringFormat='{}{0:dd MMM yyyy}'}" />
                                             </TextBlock>
@@ -247,6 +254,36 @@
                                TextAlignment="Center" />
                 </Grid>
             </DockPanel>
+            </TabItem>
+            <TabItem Header="Customers" FontSize="14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,10,0,0">
+                    <StackPanel.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AddCustomerCommand}" />
+                    </StackPanel.KeyBindings>
+                    <TextBox Watermark="Name of the new customer" AutomationProperties.Name="Customer name" Text="{Binding NewCustomerName}" />
+                    <TextBox Watermark="Phone (optional)" AutomationProperties.Name="Customer phone" Text="{Binding NewCustomerPhone}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="Add" Command="{Binding AddCustomerCommand}" />
+                        <Button Classes="danger" Content="Remove selected"
+                                ToolTip.Tip="Returns everything this customer has, then removes them"
+                                Command="{Binding RemoveCustomerCommand}" />
+                    </StackPanel>
+                </StackPanel>
+                <ListBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Customer.Name}" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Contact}" FontSize="11.5" Foreground="{StaticResource MutedText}" />
+                                <TextBlock Text="{Binding Rentals}" FontSize="11.5" Foreground="{StaticResource MutedText}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+            </TabItem>
+            </TabControl>
         </Border>
 
         <!-- Book List Card -->
@@ -319,6 +356,7 @@
                         <DataGridTextColumn Header="CATALOGUE NO." Binding="{Binding Id}" SortMemberPath="Id" Width="Auto" MinWidth="112" />
                         <DataGridTextColumn Header="TITLE" Binding="{Binding DisplayName}" SortMemberPath="Title" Width="1.4*" MinWidth="110" FontWeight="SemiBold" />
                         <DataGridTextColumn Header="AUTHOR" Binding="{Binding Author}" SortMemberPath="Author" Width="*" MinWidth="100" />
+                        <DataGridTextColumn Header="KIND" Binding="{Binding Kind}" SortMemberPath="Kind" Width="Auto" MinWidth="80" />
                         <DataGridTextColumn Header="GENRE" Binding="{Binding Category}" SortMemberPath="Genre" Width="Auto" MinWidth="90" />
                         <DataGridTemplateColumn Header="STATUS" SortMemberPath="Status" Width="Auto" MinWidth="190">
                             <DataGridTemplateColumn.CellTemplate>

@@ -10,10 +10,10 @@ public partial class MainWindow : Window
     private const string Up = " ▲", Down = " ▼";
 
     /// <summary>The status column shows a red "Overdue" badge or an amber "Borrowed" one, never both.</summary>
-    public static readonly FuncValueConverter<BorrowedBook?, bool> IsOverdue = new(Late);
-    public static readonly FuncValueConverter<BorrowedBook?, bool> IsOnTime = new(book => !Late(book));
+    public static readonly FuncValueConverter<Book?, bool> IsOverdue = new(Late);
+    public static readonly FuncValueConverter<Book?, bool> IsOnTime = new(book => book is { IsOut: true } && !Late(book));
 
-    private static bool Late(BorrowedBook? book) => book?.IsOverdue(DateOnly.FromDateTime(DateTime.Today)) == true;
+    private static bool Late(Book? book) => book?.IsOverdue(DateOnly.FromDateTime(DateTime.Today)) == true;
 
     public MainWindow()
     {

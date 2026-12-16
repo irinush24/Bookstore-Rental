@@ -23,7 +23,7 @@ public sealed class Lab02Wiring : ILab02Wiring
 
     public IItemMapper CreateMapper() => new BookMapper();
 
-    public IItem CreateSample(int seed) => new AvailableBook
+    public IItem CreateSample(int seed) => new Novel
     {
         Id = $"book-{seed:000}",
         DisplayName = TitleFor(seed),

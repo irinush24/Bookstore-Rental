@@ -11,17 +11,16 @@ public sealed class OpenLibraryImporter(HttpClient http)
     private sealed record Doc(string Key, string? Title, List<string>? Subject,
         [property: JsonPropertyName("author_name")] List<string>? AuthorName);
 
-    public async Task<IReadOnlyList<AvailableBook>> SearchAsync(string query, int limit = 20)
+    public async Task<IReadOnlyList<Book>> SearchAsync(string query, int limit = 20)
     {
         var url = $"https://openlibrary.org/search.json?q={Uri.EscapeDataString(query)}&fields=key,title,subject,author_name&limit={limit}";
         var result = await http.GetFromJsonAsync<SearchResult>(url);
 
         return (result?.Docs ?? [])
             .Where(d => !string.IsNullOrWhiteSpace(d.Title))   // Book rejects empty titles
-            .Select(d => new AvailableBook
+            // "/works/OL893415W" -> "OL893415W": stable, never clashes with b1, b2…
+            .Select(d => Book.Create(GuessKind(d.Subject), d.Key.Split('/').Last(), d.Title!)! with
             {
-                Id = d.Key.Split('/').Last(),                   // "/works/OL893415W" -> "OL893415W": stable, never clashes with b1, b2…
-                DisplayName = d.Title!,
                 Author = AuthorOf(d) ?? "",                      // co-authors on one line
                 Category = GuessGenre(d.Subject),
                 Price = new Money(9.99m),                              // Open Library has no prices: pick a default
@@ -73,6 +72,14 @@ public sealed class OpenLibraryImporter(HttpClient http)
 
     private static string? AuthorOf(Doc doc) =>
         doc.AuthorName is { Count: > 0 } names ? string.Join(", ", names) : null;
+
+    private static string GuessKind(List<string>? subjects)
+    {
+        var s = string.Join(' ', subjects ?? []).ToLowerInvariant();
+        return s.Contains("comic") || s.Contains("graphic novel") ? nameof(Comic)
+            : s.Contains("textbook") || s.Contains("study guide") ? nameof(Textbook)
+            : nameof(Novel);
+    }
 
     private static Genre GuessGenre(List<string>? subjects)
     {

@@ -14,7 +14,7 @@ POST {{host}}/items
 Content-Type: application/json
 X-Api-Key: {{key}}
 
-{ "kind": "AvailableBook", "id": "b9", "displayName": "Persuasion", "category": "Fiction", "price": 9.5, "shelfName": "Classics 3" }
+{ "kind": "Novel", "id": "b9", "displayName": "Persuasion", "category": "Fiction", "price": 9.5, "shelfName": "Classics 3" }
 
 ### Remove it again (needs the key)
 DELETE {{host}}/items/b9

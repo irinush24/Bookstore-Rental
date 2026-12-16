@@ -37,9 +37,9 @@ public partial class App : Application
         // Seed a few books on first run so the list isn't empty
         if (_store.Count == 0)
         {
-            _store.Add(new AvailableBook { Id = "b1", DisplayName = "Dune", ShelfName = "Sci-Fi 1", Price = new Money(15.99m) });
-            _store.Add(new AvailableBook { Id = "b2", DisplayName = "The Hobbit", ShelfName = "Fantasy 2", Price = new Money(12.50m) });
-            _store.Add(new BorrowedBook { Id = "b3", DisplayName = "1984", BorrowerId = "user-42", Price = new Money(10.00m) });
+            _store.Add(new Novel { Id = "b1", DisplayName = "Dune", ShelfName = "Sci-Fi 1", Price = new Money(15.99m) });
+            _store.Add(new Novel { Id = "b2", DisplayName = "The Hobbit", ShelfName = "Fantasy 2", Price = new Money(12.50m) });
+            _store.Add(new Novel { Id = "b3", DisplayName = "1984", Price = new Money(10.00m) });
             await SaveAsync();
         }
 
@@ -49,10 +49,11 @@ public partial class App : Application
             library.ItemAdded += item => { _ = SaveAsync(); };
             library.ItemRemoved += item => { _ = SaveAsync(); };
             library.ItemReplaced += (_, _) => { _ = SaveAsync(); };
+            library.CustomersChanged += () => { _ = SaveAsync(); };
         }
 
         var window = new MainWindow();
-        var viewModel = new CatalogueViewModel(_store, item => ConfirmDelete(window, item));
+        var viewModel = new CatalogueViewModel(_store, question => ConfirmDelete(window, question));
         window.DataContext = viewModel;
         desktop.MainWindow = _window = window;
         window.Show();
@@ -105,10 +106,10 @@ public partial class App : Application
     /// The view model asks synchronously, but Avalonia dialogs are async:
     /// run a nested dispatcher loop until the dialog closes.
     /// </summary>
-    private static bool ConfirmDelete(Window owner, IItem item)
+    private static bool ConfirmDelete(Window owner, string question)
     {
-        var answer = AskAsync(owner, "Delete book",
-            $"Delete “{item.DisplayName}” from the library?\n\nThis removes it from the saved library and cannot be undone.",
+        var answer = AskAsync(owner, "Delete",
+            $"{question}\n\nThis changes the saved library and cannot be undone.",
             "Delete", "Cancel", danger: true);
 
         var frame = new DispatcherFrame();

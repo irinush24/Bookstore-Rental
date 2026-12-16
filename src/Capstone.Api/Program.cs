@@ -13,12 +13,11 @@ var wiring = new Lab10Wiring();
 wiring.AddServices(builder.Services);
 builder.Services.AddHostedService<DueDateReminderWorker>();
 
+// Registered after the wiring's empty store, so this one wins: the saved shop, customers included.
+builder.Services.AddSingleton<IItemStore>(await new LibraryFile().LoadAsync(LibraryFile.DefaultPath));
+
 var app = builder.Build();
 wiring.MapEndpoints(app);
-
-var store = app.Services.GetRequiredService<IItemStore>();
-foreach (var book in await new LibraryFile().LoadAsync(LibraryFile.DefaultPath))
-    store.Add(book);
 
 if (string.IsNullOrEmpty(app.Configuration[ApiConventions.ApiKeySetting]))
     app.Logger.LogWarning("No API key is configured, so POST and DELETE will refuse everyone. " +

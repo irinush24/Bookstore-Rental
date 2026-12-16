@@ -1,5 +1,6 @@
 ﻿using Capstone.Core.Collections;
 using Capstone.Core.Model;
+using Capstone.Core.Queries;
 using Capstone.Core.Reflection;
 using Capstone.Core.Services;
 using Capstone.Core.Storage;
@@ -14,7 +15,7 @@ namespace Capstone.Core.ViewModels;
 public sealed class CatalogueViewModel : ICatalogueViewModel
 {
     private readonly Library _library;
-    private readonly Func<IItem, bool>? _confirmRemove;
+    private readonly Func<string, bool>? _confirm;
     private readonly ObservableCollection<IItem> _shown = [];
     private readonly RelayCommand _removeCommand;
     private readonly RelayCommand _deleteItemCommand;
@@ -36,12 +37,8 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         ["Title"] = item => item.DisplayName,
         ["Author"] = item => (item as Book)?.Author,
         ["Genre"] = item => (item as Book)?.Category.ToString(),
-        ["Status"] = item => item switch
-        {
-            AvailableBook a => "available " + a.ShelfName,
-            BorrowedBook b => "out " + b.BorrowerId,
-            _ => Book.Classify(item),
-        },
+        ["Kind"] = item => (item as Book)?.Kind,
+        ["Status"] = item => item is Book { Borrower: { } borrower } ? "out " + borrower : "available " + (item as Book)?.ShelfName,
         ["Price"] = item => (item as Book)?.Price.Amount,
     };
 
@@ -53,6 +50,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private IItem? _selected;
     private string _newTitle = string.Empty;
     private string _newAuthor = string.Empty;
+    private string _newKind = Book.Kinds[0];
     private Genre _newGenre;
     private string _newPrice = string.Empty;
     private string _newShelf = string.Empty;
@@ -66,26 +64,33 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private readonly RelayCommand _rentCommand;
     private readonly RelayCommand _returnCommand;
     private readonly RecentlyUsed<string> _recentlyReturned = new(3);
-    private string _rentTo = string.Empty;
+    private readonly ObservableCollection<CustomerLine> _customers = [];
+    private readonly RelayCommand _addCustomerCommand;
+    private readonly RelayCommand _removeCustomerCommand;
+    private CustomerLine? _rentTo;
+    private CustomerLine? _selectedCustomer;
+    private string _newCustomerName = string.Empty;
+    private string _newCustomerPhone = string.Empty;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <param name="store">The library this view model shows.</param>
-    /// <param name="confirmRemove">
-    /// Optional hook asked before anything is deleted; returning false cancels the delete.
+    /// <param name="confirm">
+    /// Optional hook shown the question before anything is deleted; returning false cancels the delete.
     /// The window passes a dialog here; tests leave it out, so deletes go straight through.
     /// </param>
     /// <param name="clock">What day it is, asked at every rent and return. Tests pass a fixed day.</param>
-    public CatalogueViewModel(IItemStore store, Func<IItem, bool>? confirmRemove = null, Func<DateOnly>? clock = null)
+    public CatalogueViewModel(IItemStore store, Func<string, bool>? confirm = null, Func<DateOnly>? clock = null)
     {
         ArgumentNullException.ThrowIfNull(store);
 
         _library = (Library)store;
-        _confirmRemove = confirmRemove;
+        _confirm = confirm;
         _clock = clock ?? (() => DateOnly.FromDateTime(DateTime.Today));
         _library.ItemAdded += OnItemAdded;
         _library.ItemRemoved += OnItemRemoved;
         _library.ItemReplaced += OnItemReplaced;
+        _library.CustomersChanged += RefreshCustomers;
 
         _addCommand = new RelayCommand(
             p => { if (p is IItem item) _library.Add(item); },
@@ -100,11 +105,14 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         _previousPageCommand = new RelayCommand(_ => Page--, _ => Page > 1);
         _nextPageCommand = new RelayCommand(_ => Page++, _ => Page < PageCount);
 
-        _rentCommand = new RelayCommand(_ => RentSelected(), _ => Selected is AvailableBook && !string.IsNullOrWhiteSpace(RentTo));
-        _returnCommand = new RelayCommand(_ => ReturnSelected(), _ => Selected is BorrowedBook);
+        _rentCommand = new RelayCommand(_ => RentSelected(), _ => Selected is Book { IsOut: false } && RentTo is not null);
+        _returnCommand = new RelayCommand(_ => ReturnSelected(), _ => Selected is Book { IsOut: true });
+        _addCustomerCommand = new RelayCommand(_ => AddCustomer(), _ => !string.IsNullOrWhiteSpace(NewCustomerName));
+        _removeCustomerCommand = new RelayCommand(_ => RemoveCustomer(), _ => SelectedCustomer is not null);
 
         Refill();
         RefreshDueNotices(_clock());
+        RefreshCustomers();
     }
 
     /// <summary>Rents the selected book to the customer in <see cref="RentTo"/>.</summary>
@@ -113,22 +121,105 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     /// <summary>Takes the selected book back and says what is owed for it.</summary>
     public ICommand ReturnCommand => _returnCommand;
 
-    /// <summary>The customer box next to the Rent button.</summary>
-    public string RentTo
+    /// <summary>The customer picked next to the Rent button.</summary>
+    public CustomerLine? RentTo
     {
         get => _rentTo;
         set
         {
             if (_rentTo == value) return;
-            _rentTo = value ?? string.Empty;
+            _rentTo = value;
             Announce();
             _rentCommand.RaiseCanExecuteChanged();
         }
     }
 
+    /// <summary>The "Customers" panel and the Rent dropdown, by name.</summary>
+    public IEnumerable<CustomerLine> Customers => _customers;
+
+    public ICommand AddCustomerCommand => _addCustomerCommand;
+
+    /// <summary>Returns everything the selected customer has, then removes them.</summary>
+    public ICommand RemoveCustomerCommand => _removeCustomerCommand;
+
+    public CustomerLine? SelectedCustomer
+    {
+        get => _selectedCustomer;
+        set
+        {
+            if (_selectedCustomer == value) return;
+            _selectedCustomer = value;
+            Announce();
+            _removeCustomerCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public string NewCustomerName
+    {
+        get => _newCustomerName;
+        set
+        {
+            if (_newCustomerName == value) return;
+            _newCustomerName = value ?? string.Empty;
+            Announce();
+            _addCustomerCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    /// <summary>Optional.</summary>
+    public string NewCustomerPhone
+    {
+        get => _newCustomerPhone;
+        set { if (_newCustomerPhone == value) return; _newCustomerPhone = value ?? string.Empty; Announce(); }
+    }
+
+    private void AddCustomer()
+    {
+        try
+        {
+            var customer = _library.AddCustomer(NewCustomerName, NewCustomerPhone, _clock());
+            NewCustomerName = string.Empty;
+            NewCustomerPhone = string.Empty;
+            Status = $"{customer} is now a customer.";
+        }
+        catch (ArgumentException ex)
+        {
+            Status = ex.Message; // the name is taken
+        }
+    }
+
+    private void RemoveCustomer()
+    {
+        var customer = SelectedCustomer!.Customer;
+        if (_confirm is not null && !_confirm($"Remove {customer}? Any books they still have are returned today.")) return;
+
+        var returned = _library.RemoveCustomer(customer.Id, _clock()) ?? [];
+        var fees = returned.TotalFees();
+        Status = $"Removed {customer}. Books returned: {returned.Count}." + (fees.Count == 0 ? "" : $" Late fees: {string.Join(", ", fees)}.");
+    }
+
+    /// <summary>Rebuilds <see cref="Customers"/>, keeping whoever was picked in the panel and in the dropdown.</summary>
+    private void RefreshCustomers()
+    {
+        var (rentTo, selected) = (RentTo?.Customer.Id, SelectedCustomer?.Customer.Id);
+
+        _customers.Clear();
+        foreach (var customer in _library.Customers.OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var booksOut = _library.OfType<Book>().Count(b => b.Borrower == customer);
+            var fees = _library.Rentals.Where(r => r.Customer == customer.Name).TotalFees();
+            _customers.Add(new CustomerLine(customer,
+                $"{(customer.Phone.Length == 0 ? "no phone" : customer.Phone)} · since {customer.MemberSince?.ToString("MMM yyyy") ?? "?"}",
+                $"{booksOut} out · past late fees: {(fees.Count == 0 ? "none" : string.Join(", ", fees))}"));
+        }
+
+        RentTo = _customers.FirstOrDefault(c => c.Customer.Id == rentTo);
+        SelectedCustomer = _customers.FirstOrDefault(c => c.Customer.Id == selected);
+    }
+
     /// <summary>What the selected book would cost if it came back today; blank unless it is late.</summary>
-    public string FeeInfo => Selected is BorrowedBook book && book.IsOverdue(_clock())
-        ? $"Late fee if returned today: {LateFees.For(book, _clock())}"
+    public string FeeInfo => Selected is Book book && book.IsOverdue(_clock())
+        ? $"Late fee if returned today: {book.LateFee(_clock())}"
         : string.Empty;
 
     /// <summary>The trolley by the counter: the last few titles that came back, newest first.</summary>
@@ -138,20 +229,17 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
 
     private void RentSelected()
     {
-        var rented = _library.Rent(Selected!.Id, RentTo.Trim(), _clock());
-        RentTo = string.Empty;
-        Status = $"“{rented.DisplayName}” is out with {rented.BorrowerId}, due back {rented.DueDate:dd MMM yyyy}.";
+        var rented = _library.Rent(Selected!.Id, RentTo!.Customer.Id, _clock());
+        RentTo = null;
+        Status = $"“{rented.DisplayName}” is out with {rented.Borrower}, due back {rented.DueDate:dd MMM yyyy}.";
     }
 
     private void ReturnSelected()
     {
-        var book = (BorrowedBook)Selected!;
-        var fee = _library.Return(book.Id, _clock());
-        _recentlyReturned.Push(book.DisplayName);
-        Announce(nameof(RecentlyReturned));
-        Status = fee.Amount == 0
-            ? $"“{book.DisplayName}” is back on time. Nothing to pay."
-            : $"“{book.DisplayName}” is back late. {book.BorrowerId} owes {fee}.";
+        var rental = _library.Return(Selected!.Id, _clock());
+        Status = rental.Fee.Amount == 0
+            ? $"“{rental.Title}” is back on time. Nothing to pay."
+            : $"“{rental.Title}” is back late. {rental.Customer} owes {rental.Fee}.";
     }
 
     /// <summary>The side panel: borrowed copies that are late or due back soon, soonest first.</summary>
@@ -166,7 +254,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     public void RefreshDueNotices(DateOnly today)
     {
         _today = today;
-        var overdue = _library.OfType<BorrowedBook>().Where(b => b.IsOverdue(_today));
+        var overdue = _library.Overdue(_today);
 
         _dueNotices.Clear();
         foreach (var book in overdue.Concat(_reminders.DueSoon(_library, _today)).OrderBy(b => b.DueDate))
@@ -249,8 +337,15 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     /// <summary>The form button's text.</summary>
     public string SubmitLabel => IsEditing ? "Save" : "Add";
 
-    /// <summary>A borrowed copy has no shelf, so while one is edited the third box holds its borrower.</summary>
-    public string PlaceLabel => _editing is BorrowedBook ? "Borrower" : "Shelf";
+    /// <summary>The choices in the form's kind dropdown.</summary>
+    public IReadOnlyList<string> Kinds => Book.Kinds;
+
+    /// <summary>Decides the rental period and the late rate, so a new book needs one and an edited book can change it.</summary>
+    public string NewKind
+    {
+        get => _newKind;
+        set { if (_newKind == value || value is null) return; _newKind = value; Announce(); }
+    }
 
     public IReadOnlyList<Genre> Genres { get; } = Enum.GetValues<Genre>();
 
@@ -286,7 +381,6 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         set { if (_newPrice == value) return; _newPrice = value ?? string.Empty; Announce(); }
     }
 
-    /// <summary>The shelf of a new or edited copy, or the borrower while a borrowed copy is edited.</summary>
     public string NewShelf
     {
         get => _newShelf;
@@ -376,9 +470,10 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
 
     /// <summary>
     /// Lab 12: the selected book as labelled rows ("Title: Dune", "Shelf: Sci-Fi 1"…), read from its
-    /// [Show] attributes. Empty when nothing is selected.
+    /// [Show] attributes. Properties with nothing in them (no borrower, no author) are left out.
     /// </summary>
-    public IReadOnlyList<DetailRow> DetailRows => Selected is null ? [] : ItemDetails.Describe(Selected);
+    public IReadOnlyList<DetailRow> DetailRows =>
+        Selected is null ? [] : ItemDetails.Describe(Selected).Where(row => row.Value.Length > 0).ToList();
 
     public string Details => Selected switch
     {
@@ -390,7 +485,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private void OnItemAdded(IItem item)
     {
         Announce(nameof(TotalCount));
-        if (item is BorrowedBook) RefreshDueNotices(_today);
+        OnLoansChanged(item);
         if (!_matchesFilter(item)) return;
 
         if (_sortKey is not null)
@@ -407,7 +502,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private void OnItemRemoved(IItem item)
     {
         Announce(nameof(TotalCount));
-        if (item is BorrowedBook) RefreshDueNotices(_today);
+        OnLoansChanged(item);
         if (_shown.Remove(item))
         {
             Announce(nameof(Count));
@@ -424,7 +519,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     private void Delete(IItem? item)
     {
         if (item is null) return;
-        if (_confirmRemove is not null && !_confirmRemove(item)) return;
+        if (_confirm is not null && !_confirm($"Delete “{item.DisplayName}” from the library?")) return;
 
         // The store raises ItemRemoved, which updates the list, the counts and the selection.
         if (_library.Remove(item.Id))
@@ -440,7 +535,22 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         Refill(); // the edit may change where it sorts or whether the search still matches
         if (wasSelected && _pageItems.Contains(updated))
             Selected = updated;
-        if (old is BorrowedBook || updated is BorrowedBook) RefreshDueNotices(_today);
+        OnLoansChanged(old, updated);
+
+        // Whoever returned it (the button, or a customer being removed), it goes on the trolley.
+        if (old is Book { IsOut: true } && updated is Book { IsOut: false })
+        {
+            _recentlyReturned.Push(updated.DisplayName);
+            Announce(nameof(RecentlyReturned));
+        }
+    }
+
+    /// <summary>Both side panels are about books that are out, so nothing else needs to refresh them.</summary>
+    private void OnLoansChanged(params IItem[] items)
+    {
+        if (!items.Any(i => i is Book { IsOut: true })) return;
+        RefreshDueNotices(_today);
+        RefreshCustomers();
     }
 
     private void StartEdit(Book? book)
@@ -452,12 +562,8 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         NewAuthor = book.Author;
         NewGenre = book.Category;
         NewPrice = book.Price.Amount.ToString("0.00");
-        NewShelf = book switch
-        {
-            AvailableBook a => a.ShelfName,
-            BorrowedBook b => b.BorrowerId,
-            _ => string.Empty,
-        };
+        NewShelf = book.ShelfName;
+        NewKind = book.Kind;
         Selected = book;
         AnnounceEditMode();
         Status = $"Editing “{book.DisplayName}”. Change the fields above, then Save.";
@@ -474,30 +580,17 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
             return;
         }
 
-        try
-        {
-            Book updated = _editing switch
-            {
-                BorrowedBook b => new BorrowedBook
-                {
-                    Id = b.Id, DisplayName = NewTitle, Author = NewAuthor, Category = NewGenre, Price = price,
-                    BorrowerId = NewShelf, DueDate = b.DueDate, ShelfName = b.ShelfName,
-                },
-                _ => new AvailableBook
-                {
-                    Id = _editing.Id, DisplayName = NewTitle, Author = NewAuthor, Category = NewGenre, Price = price,
-                    ShelfName = NewShelf,
-                },
-            };
-            _library.Replace(updated);
-            Status = $"Saved changes to “{updated.DisplayName}”.";
-            ClearForm();
-        }
-        catch (ArgumentException ex)
-        {
-            Status = ex.Message; // e.g. a borrowed copy left without a borrower
-        }
+        // A loan keeps its due date even if the kind changes: that is the date the customer was told.
+        var updated = BookFromForm(_editing.Id, price) with { Borrower = _editing.Borrower, DueDate = _editing.DueDate };
+        _library.Replace(updated);
+        Status = $"Saved changes to “{updated.DisplayName}”.";
+        ClearForm();
     }
+
+    private Book BookFromForm(string id, Money price) => Book.Create(NewKind, id, NewTitle)! with
+    {
+        Author = NewAuthor, Category = NewGenre, Price = price, ShelfName = NewShelf,
+    };
 
     private bool TryReadPrice(out decimal price)
     {
@@ -524,7 +617,6 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
     {
         Announce(nameof(IsEditing));
         Announce(nameof(SubmitLabel));
-        Announce(nameof(PlaceLabel));
         _cancelEditCommand.RaiseCanExecuteChanged();
     }
 
@@ -535,15 +627,7 @@ public sealed class CatalogueViewModel : ICatalogueViewModel
         var next = _library.Count + 1;
         while (_library.Any(i => i.Id == $"b{next}")) next++;
 
-        var book = new AvailableBook
-        {
-            Id = $"b{next}",
-            DisplayName = NewTitle,
-            Author = NewAuthor,
-            Category = NewGenre,
-            Price = price,
-            ShelfName = NewShelf,
-        };
+        var book = BookFromForm($"b{next}", price);
         _addCommand.Execute(book);
         ShowPageOf(book); // new books go at the end, likely on another page: bring it into view
 

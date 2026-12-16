@@ -25,9 +25,6 @@ namespace Capstone.Core.Storage.Database.Migrations
                     b.Property<string>("Author")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("BorrowerId")
-                        .HasColumnType("TEXT");
-
                     b.Property<int>("Category")
                         .HasColumnType("INTEGER");
 
@@ -74,7 +71,14 @@ namespace Capstone.Core.Storage.Database.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateOnly?>("MemberSince")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Phone")
                         .IsRequired()
                         .HasColumnType("TEXT");
 

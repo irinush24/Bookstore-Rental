@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Capstone.Core.Json;
 using Capstone.Core.Model;
 using Microsoft.Data.Sqlite;
@@ -72,8 +73,7 @@ public sealed class LibraryDatabase : IItemDatabase
         var row = ToRow(book);
         row.Position = (_db.Books.Max(b => (int?)b.Position) ?? -1) + 1;
 
-        if (book is BorrowedBook borrowed)
-            row.Customer = CustomerNamed(borrowed.BorrowerId) ?? new CustomerRow { Name = borrowed.BorrowerId };
+        row.Customer = RowFor(book.Borrower);
 
         _db.Books.Add(row);
         Save();
@@ -82,10 +82,10 @@ public sealed class LibraryDatabase : IItemDatabase
     public IItem? FindById(string id) =>
         id is null
             ? null
-            : _db.Books.AsNoTracking().Where(b => b.Id == id).AsEnumerable().Select(ToBook).FirstOrDefault();
+            : _db.Books.AsNoTracking().Include(b => b.Customer).Where(b => b.Id == id).AsEnumerable().Select(ToBook).FirstOrDefault();
 
     public IReadOnlyList<IItem> All() =>
-        _db.Books.AsNoTracking().OrderBy(b => b.Position).AsEnumerable().Select(ToBook).ToList();
+        _db.Books.AsNoTracking().Include(b => b.Customer).OrderBy(b => b.Position).AsEnumerable().Select(ToBook).ToList();
 
     public bool Remove(string id)
     {
@@ -120,12 +120,38 @@ public sealed class LibraryDatabase : IItemDatabase
         row.Price = fresh.Price;
         row.Currency = fresh.Currency;
         row.ShelfName = fresh.ShelfName;
-        row.BorrowerId = fresh.BorrowerId;
         row.DueDate = fresh.DueDate;
-        row.Customer = book is BorrowedBook borrowed
-            ? CustomerNamed(borrowed.BorrowerId) ?? new CustomerRow { Name = borrowed.BorrowerId }
-            : null;
+        // By key: without loading the old customer, setting the navigation to null would change nothing.
+        row.CustomerId = null;
+        row.Customer = RowFor(book.Borrower);
         Save();
+    }
+
+    /// <summary>Makes this database hold the same customers and books as <paramref name="library"/>.</summary>
+    public void MirrorFrom(Library library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+
+        // An empty library may be a missing file, and that must never empty this copy too.
+        if (library.Count > 0)
+        {
+            foreach (var gone in All().Where(b => library.FindById(b.Id) is null))
+                Remove(gone.Id);
+            foreach (var gone in Groups().Except(library.Customers.Select(c => c.Name)))
+                RemoveGroup(gone);
+        }
+        foreach (var customer in library.Customers)
+            SaveCustomer(customer);
+
+        var mapper = new BookMapper();
+        foreach (var book in library)
+        {
+            var stored = FindById(book.Id);
+            if (stored is null)
+                Add(book);
+            else if (mapper.ToJson(stored) != mapper.ToJson(book))
+                Replace(book); // changed in the file since the last copy (an edit, a new author…)
+        }
     }
 
     // ───────── Groups: customers ─────────
@@ -143,6 +169,15 @@ public sealed class LibraryDatabase : IItemDatabase
         Save();
     }
 
+    /// <summary>Writes the customer's phone and joining date, creating the customer if the name is new.</summary>
+    public void SaveCustomer(Customer customer)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+
+        RowFor(customer);
+        Save();
+    }
+
     public bool RemoveGroup(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -150,10 +185,12 @@ public sealed class LibraryDatabase : IItemDatabase
         var customer = CustomerNamed(name);
         if (customer is null) return false;
 
-        // The foreign key says ON DELETE SET NULL, so the database would do this by itself; doing it here
-        // as well keeps EF Core's own picture of the rows right without a reload.
+        // Their books go back on the shelf. ON DELETE SET NULL would clear the key by itself, but not the due date.
         foreach (var book in _db.Books.Where(b => b.CustomerId == customer.Id).ToList())
+        {
             book.CustomerId = null;
+            book.DueDate = null;
+        }
 
         _db.Customers.Remove(customer);
         Save();
@@ -187,6 +224,7 @@ public sealed class LibraryDatabase : IItemDatabase
         group is null
             ? []
             : _db.Books.AsNoTracking()
+                .Include(b => b.Customer)
                 .Where(b => b.Customer != null && b.Customer.Name == group)
                 .OrderBy(b => b.Position)
                 .AsEnumerable()
@@ -198,6 +236,23 @@ public sealed class LibraryDatabase : IItemDatabase
     // ───────── Rows and books ─────────
 
     private CustomerRow? CustomerNamed(string name) => _db.Customers.FirstOrDefault(c => c.Name == name);
+
+    /// <summary>The tracked row with this customer's name, brought up to date, or a new one. The name is what is unique here.</summary>
+    [return: NotNullIfNotNull(nameof(customer))]
+    private CustomerRow? RowFor(Customer? customer)
+    {
+        if (customer is null) return null;
+
+        // Keeps the customer's own number when it is free, so both copies of the shop agree on it.
+        var row = CustomerNamed(customer.Name)
+            ?? _db.Customers.Add(new CustomerRow
+            {
+                Id = _db.Customers.Any(c => c.Id == customer.Id) ? 0 : customer.Id, Name = customer.Name,
+            }).Entity;
+        row.Phone = customer.Phone;
+        row.MemberSince = customer.MemberSince;
+        return row;
+    }
 
     /// <summary>Writes, then forgets what it tracked, so the next question is answered by the file and nothing else.</summary>
     private void Save()
@@ -218,7 +273,6 @@ public sealed class LibraryDatabase : IItemDatabase
             Price = book.Price.Amount,
             Currency = book.Price.Currency,
             ShelfName = dto.ShelfName,
-            BorrowerId = dto.BorrowerId,
             DueDate = dto.DueDate,
             Author = dto.Author,
         };
@@ -227,7 +281,8 @@ public sealed class LibraryDatabase : IItemDatabase
     /// <summary>A row back into a book, through the same mapper the file and the API use.</summary>
     private static Book ToBook(BookRow row) =>
         BookMapper.FromDto(new BookDto(row.Kind, row.Id, row.DisplayName, row.Category, row.Price,
-            row.ShelfName, row.BorrowerId, row.DueDate, row.Author, row.Currency))
+            row.ShelfName, DueDate: row.DueDate, Author: row.Author, Currency: row.Currency, CustomerId: row.CustomerId),
+            _ => row.Customer is { } c ? new Customer { Id = c.Id, Name = c.Name, Phone = c.Phone, MemberSince = c.MemberSince } : null)
         ?? throw new InvalidDataException($"The row for '{row.Id}' doesn't describe a book.");
 
     /// <summary>SQLite's "file is not a database" (26) or "database disk image is malformed" (11), however deep it is wrapped.</summary>

@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using System.Text.Json;
 using Capstone.Core.Json;
+using Capstone.Core.Model;
 using SharpQuest.Contracts;
 
 namespace Capstone.Core.Storage;
@@ -16,7 +17,19 @@ namespace Capstone.Core.Storage;
 /// </summary>
 public sealed class LibraryFile
 {
-    private static readonly JsonSerializerOptions Options = new(BookMapper.Options) { WriteIndented = true };
+    private static readonly JsonSerializerOptions Options = new(BookMapper.Options)
+    {
+        WriteIndented = true,
+        RespectNullableAnnotations = true,   // "customers": null is a damaged file, not an empty list
+    };
+
+    /// <summary>The whole file. A file from before customers had records is only the list of books.</summary>
+    private sealed record Contents
+    {
+        public required List<Customer> Customers { get; init; }
+        public required List<BookDto?> Books { get; init; }
+        public required List<Rental> Rentals { get; init; }
+    }
 
     /// <summary>
     /// Where the apps keep the library by default: <c>src\Capstone.Core\Data\library.json</c>.
@@ -45,13 +58,19 @@ public sealed class LibraryFile
         if (Path.GetDirectoryName(Path.GetFullPath(path)) is { Length: > 0 } folder)
             Directory.CreateDirectory(folder);
 
-        var rows = store.All().Select(BookMapper.ToDto).ToList();
+        var library = store as Library;
+        var contents = new Contents
+        {
+            Customers = library?.Customers.ToList() ?? [],
+            Books = store.All().Select(BookMapper.ToDto).ToList<BookDto?>(),
+            Rentals = library?.Rentals.ToList() ?? [],
+        };
 
         // Write next to the real file, then swap: a crash halfway through leaves the old file whole.
         var temporary = path + ".tmp";
         await using (var stream = File.Create(temporary))
         {
-            await JsonSerializer.SerializeAsync(stream, rows, Options);
+            await JsonSerializer.SerializeAsync(stream, contents, Options);
         }
         File.Move(temporary, path, overwrite: true);
     }
@@ -68,36 +87,50 @@ public sealed class LibraryFile
         if (!File.Exists(path))
             return library;                      // the first run of every program ever written
 
-        List<BookDto?>? rows;
+        Contents? contents;
         try
         {
             await using var stream = File.OpenRead(path);
-            rows = await JsonSerializer.DeserializeAsync<List<BookDto?>>(stream, Options);
+            var json = await JsonSerializer.DeserializeAsync<JsonElement>(stream, Options);
+            contents = json.ValueKind == JsonValueKind.Array
+                ? new Contents { Customers = [], Books = json.Deserialize<List<BookDto?>>(Options)!, Rentals = [] }
+                : json.Deserialize<Contents>(Options);
         }
-        catch (JsonException ex)
+        catch (Exception ex) when (ex is JsonException or ArgumentException)   // not JSON, or a customer without a name
         {
             throw new InvalidDataException($"{Path.GetFileName(path)} isn't a library file.", ex);
         }
 
-        if (rows is null)
-            throw new InvalidDataException($"{Path.GetFileName(path)} holds null instead of a list of books.");
+        if (contents is null)
+            throw new InvalidDataException($"{Path.GetFileName(path)} holds null instead of a library.");
 
-        foreach (var row in rows)
+        try
         {
-            var book = (row is null ? null : BookMapper.FromDto(row))
-                ?? throw new InvalidDataException(
-                    $"{Path.GetFileName(path)} has an entry that isn't a book: {row?.Id ?? "(no id)"}.");
+            foreach (var customer in contents.Customers)
+                library.AddCustomer(customer);
 
-            try
-            {
-                library.Add(book);
-            }
-            catch (ArgumentException ex)
-            {
-                throw new InvalidDataException($"{Path.GetFileName(path)} lists '{book.Id}' twice.", ex);
-            }
+            foreach (var row in contents.Books)
+                library.Add((row is null ? null : BookMapper.FromDto(WithCustomer(row, library), id => library.Customers.FirstOrDefault(c => c.Id == id)))
+                    ?? throw new InvalidDataException(
+                        $"{Path.GetFileName(path)} has an entry that isn't a book: {row?.Id ?? "(no id)"}."));
+        }
+        catch (ArgumentException ex)
+        {
+            throw new InvalidDataException($"{Path.GetFileName(path)} lists a book or a customer twice.", ex);
         }
 
+        library.RestoreRentals(contents.Rentals);
         return library;
+    }
+
+    /// <summary>Older files keep the borrower's name in the book: makes that name a customer, once.</summary>
+    private static BookDto WithCustomer(BookDto row, Library library)
+    {
+        if (row.CustomerId is not null || string.IsNullOrWhiteSpace(row.BorrowerId)) return row;
+
+        var name = row.BorrowerId.Trim();
+        var customer = library.Customers.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? library.AddCustomer(name);
+        return row with { CustomerId = customer.Id };
     }
 }

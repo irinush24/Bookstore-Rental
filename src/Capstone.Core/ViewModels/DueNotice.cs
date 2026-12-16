@@ -3,9 +3,9 @@ using Capstone.Core.Model;
 namespace Capstone.Core.ViewModels;
 
 /// <summary>One row of the "Due back" side panel: a borrowed copy that is late or due back soon.</summary>
-public sealed record DueNotice(string Title, string BorrowerId, DateOnly DueDate, string When, bool IsOverdue)
+public sealed record DueNotice(string Title, string Borrower, DateOnly DueDate, string When, bool IsOverdue)
 {
-    public static DueNotice For(BorrowedBook book, DateOnly today)
+    public static DueNotice For(Book book, DateOnly today)
     {
         var due = book.DueDate ?? throw new ArgumentException("A notice needs a due date.", nameof(book));
         var days = due.DayNumber - today.DayNumber;
@@ -18,6 +18,6 @@ public sealed record DueNotice(string Title, string BorrowerId, DateOnly DueDate
             1 => "Due tomorrow",
             _ => $"Due in {days} days",
         };
-        return new DueNotice(book.DisplayName, book.BorrowerId, due, when, days < 0);
+        return new DueNotice(book.DisplayName, book.Borrower?.Name ?? "", due, when, days < 0);
     }
 }

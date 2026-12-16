@@ -1,443 +1,786 @@
-[
-  {
-    "kind": "AvailableBook",
-    "id": "b1",
-    "displayName": "Dune",
-    "category": "Fiction",
-    "price": 15.99,
-    "shelfName": "Sci-Fi 1",
-    "author": "Frank Herbert",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "b3",
-    "displayName": "1984",
-    "category": "Fiction",
-    "price": 10,
-    "borrowerId": "user-42",
-    "dueDate": "2026-12-11",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL471565W",
-    "displayName": "And Then There Were None",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Ana Popescu",
-    "dueDate": "2026-12-14",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL472715W",
-    "displayName": "The Mysterious Affair at Styles",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL471576W",
-    "displayName": "Murder on the Orient Express",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Mihai Ionescu",
-    "dueDate": "2026-11-10",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471932W",
-    "displayName": "The Murder of Roger Ackroyd",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471509W",
-    "displayName": "The A.B.C. Murders",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471789W",
-    "displayName": "The Secret Adversary",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL471724W",
-    "displayName": "Death on the Nile",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Elena Dumitru",
-    "dueDate": "2026-12-16",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL472073W",
-    "displayName": "Murder on the Links",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471603W",
-    "displayName": "The Mystery of the Blue Train",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471940W",
-    "displayName": "Poirot investigates",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471943W",
-    "displayName": "After the Funeral",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL471610W",
-    "displayName": "The Body in the Library",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Radu Stan",
-    "dueDate": "2026-12-18",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL472549W",
-    "displayName": "The Man in the Brown Suit",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471947W",
-    "displayName": "The Big Four",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471765W",
-    "displayName": "Murder in Three Acts",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471895W",
-    "displayName": "The Murder at the Vicarage",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL472250W",
-    "displayName": "Sleeping Murder",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Victor Enache",
-    "dueDate": "2026-12-28",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471500W",
-    "displayName": "4:50 from Paddington",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471666W",
-    "displayName": "Five Little Pigs",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL471841W",
-    "displayName": "Hercule Poirot\u0027s Christmas",
-    "category": "Mystery",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Agatha Christie",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL1168083W",
-    "displayName": "1984",
-    "category": "ScienceFiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Ana Popescu",
-    "dueDate": "2026-12-04",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL1168007W",
-    "displayName": "Animal Farm",
-    "category": "ScienceFiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Mihai Ionescu",
-    "dueDate": "2026-12-27",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168030W",
-    "displayName": "Down and Out in Paris and London",
-    "category": "Biography",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1167981W",
-    "displayName": "Animal Farm / Nineteen Eighty-Four",
-    "category": "ScienceFiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell, G Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL1168169W",
-    "displayName": "Homage to Catalonia",
-    "category": "Biography",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Elena Dumitru",
-    "dueDate": "2027-01-08",
-    "author": "George Orwell, Jaron Murphy, ORWELL",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL1168015W",
-    "displayName": "Burmese Days",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Victor Enache",
-    "dueDate": "2026-12-22",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL11326416W",
-    "displayName": "1984 (adaptation)",
-    "category": "ScienceFiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Michael Dean, George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168126W",
-    "displayName": "The Road to Wigan Pier",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "BorrowedBook",
-    "id": "OL1168209W",
-    "displayName": "Keep the Aspidistra Flying",
-    "category": "Children",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "borrowerId": "Ioana Marin",
-    "dueDate": "2026-12-13",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168021W",
-    "displayName": "Coming Up for Air",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL14905934W",
-    "displayName": "SparkNotes for 1984 by George Orwell",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Spark Publishing, SparkNotes",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168186W",
-    "displayName": "George Orwell\u0027s 1984",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Robert Owens",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168020W",
-    "displayName": "The Collected Essays, Journalism and Letters of George Orwell",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168017W",
-    "displayName": "A Clergyman\u0027s Daughter",
-    "category": "Children",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168130W",
-    "displayName": "Shooting an Elephant and other essays",
-    "category": "Biography",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168201W",
-    "displayName": "The Lion and the Unicorn",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL7968129W",
-    "displayName": "George Orwell",
-    "category": "Biography",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Bernard R. Crick",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL27589331W",
-    "displayName": "Rebeli\u00F3n en la Granja",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL1168147W",
-    "displayName": "Why I Write",
-    "category": "Fiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "George Orwell",
-    "currency": "RON"
-  },
-  {
-    "kind": "AvailableBook",
-    "id": "OL15140593W",
-    "displayName": "George Orwell\u0027s 1984",
-    "category": "ScienceFiction",
-    "price": 9.99,
-    "shelfName": "Imported",
-    "author": "Ralph A. Ranald",
-    "currency": "RON"
-  }
-]
+{
+  "customers": [
+    {
+      "id": 1,
+      "name": "Andrei Munteanu",
+      "phone": "0700 000 001",
+      "memberSince": "2023-11-20"
+    },
+    {
+      "id": 2,
+      "name": "Ana Popescu",
+      "phone": "0700 000 002",
+      "memberSince": "2024-03-11"
+    },
+    {
+      "id": 3,
+      "name": "Mihai Ionescu",
+      "phone": "0700 000 003",
+      "memberSince": "2024-09-02"
+    },
+    {
+      "id": 4,
+      "name": "Elena Dumitru",
+      "phone": "0700 000 004",
+      "memberSince": "2025-01-20"
+    },
+    {
+      "id": 5,
+      "name": "Radu Stan",
+      "phone": "0700 000 005",
+      "memberSince": "2025-05-14"
+    },
+    {
+      "id": 6,
+      "name": "Victor Enache",
+      "phone": "0700 000 006",
+      "memberSince": "2025-10-06"
+    },
+    {
+      "id": 7,
+      "name": "Ioana Marin",
+      "phone": "0700 000 007",
+      "memberSince": "2026-02-18"
+    }
+  ],
+  "books": [
+    {
+      "kind": "Novel",
+      "id": "OL471565W",
+      "displayName": "And Then There Were None",
+      "category": "Mystery",
+      "price": 42.9,
+      "shelfName": "Mystery 1",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL472715W",
+      "displayName": "The Mysterious Affair at Styles",
+      "category": "Mystery",
+      "price": 37.5,
+      "shelfName": "Mystery 1",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471576W",
+      "displayName": "Murder on the Orient Express",
+      "category": "Mystery",
+      "price": 44.9,
+      "shelfName": "Mystery 1",
+      "dueDate": "2026-11-10",
+      "author": "Agatha Christie",
+      "currency": "RON",
+      "customerId": 3
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471932W",
+      "displayName": "The Murder of Roger Ackroyd",
+      "category": "Mystery",
+      "price": 42.9,
+      "shelfName": "Mystery 1",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471509W",
+      "displayName": "The A.B.C. Murders",
+      "category": "Mystery",
+      "price": 39.9,
+      "shelfName": "Mystery 1",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471789W",
+      "displayName": "The Secret Adversary",
+      "category": "Mystery",
+      "price": 34.9,
+      "shelfName": "Mystery 1",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471724W",
+      "displayName": "Death on the Nile",
+      "category": "Mystery",
+      "price": 44.9,
+      "shelfName": "Mystery 1",
+      "dueDate": "2026-12-16",
+      "author": "Agatha Christie",
+      "currency": "RON",
+      "customerId": 4
+    },
+    {
+      "kind": "Novel",
+      "id": "OL472073W",
+      "displayName": "The Murder on the Links",
+      "category": "Mystery",
+      "price": 36.5,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471603W",
+      "displayName": "The Mystery of the Blue Train",
+      "category": "Mystery",
+      "price": 36.5,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471940W",
+      "displayName": "Poirot Investigates",
+      "category": "Mystery",
+      "price": 34.9,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471943W",
+      "displayName": "After the Funeral",
+      "category": "Mystery",
+      "price": 38.9,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471610W",
+      "displayName": "The Body in the Library",
+      "category": "Mystery",
+      "price": 37.5,
+      "shelfName": "Mystery 2",
+      "dueDate": "2026-12-18",
+      "author": "Agatha Christie",
+      "currency": "RON",
+      "customerId": 5
+    },
+    {
+      "kind": "Novel",
+      "id": "OL472549W",
+      "displayName": "The Man in the Brown Suit",
+      "category": "Mystery",
+      "price": 35.9,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471947W",
+      "displayName": "The Big Four",
+      "category": "Mystery",
+      "price": 33.9,
+      "shelfName": "Mystery 2",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471765W",
+      "displayName": "Murder in Three Acts",
+      "category": "Mystery",
+      "price": 35.9,
+      "shelfName": "Mystery 3",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471895W",
+      "displayName": "The Murder at the Vicarage",
+      "category": "Mystery",
+      "price": 39.9,
+      "shelfName": "Mystery 3",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL472250W",
+      "displayName": "Sleeping Murder",
+      "category": "Mystery",
+      "price": 37.5,
+      "shelfName": "Mystery 3",
+      "dueDate": "2026-12-28",
+      "author": "Agatha Christie",
+      "currency": "RON",
+      "customerId": 6
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471500W",
+      "displayName": "4:50 from Paddington",
+      "category": "Mystery",
+      "price": 38.9,
+      "shelfName": "Mystery 3",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471666W",
+      "displayName": "Five Little Pigs",
+      "category": "Mystery",
+      "price": 37.5,
+      "shelfName": "Mystery 3",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL471841W",
+      "displayName": "Hercule Poirot\u0027s Christmas",
+      "category": "Mystery",
+      "price": 39.9,
+      "shelfName": "Mystery 3",
+      "author": "Agatha Christie",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168083W",
+      "displayName": "1984",
+      "category": "ScienceFiction",
+      "price": 45.0,
+      "shelfName": "Sci-Fi 1",
+      "dueDate": "2026-12-04",
+      "author": "George Orwell",
+      "currency": "RON",
+      "customerId": 2
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168007W",
+      "displayName": "Animal Farm",
+      "category": "Fiction",
+      "price": 29.9,
+      "shelfName": "Classics 1",
+      "dueDate": "2026-12-27",
+      "author": "George Orwell",
+      "currency": "RON",
+      "customerId": 3
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168030W",
+      "displayName": "Down and Out in Paris and London",
+      "category": "Biography",
+      "price": 41.5,
+      "shelfName": "Biography 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1167981W",
+      "displayName": "Animal Farm / Nineteen Eighty-Four",
+      "category": "Fiction",
+      "price": 64.9,
+      "shelfName": "Classics 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168169W",
+      "displayName": "Homage to Catalonia",
+      "category": "Biography",
+      "price": 46.9,
+      "shelfName": "Biography 1",
+      "dueDate": "2027-01-08",
+      "author": "George Orwell",
+      "currency": "RON",
+      "customerId": 4
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168015W",
+      "displayName": "Burmese Days",
+      "category": "Fiction",
+      "price": 43.5,
+      "shelfName": "Classics 1",
+      "dueDate": "2026-12-22",
+      "author": "George Orwell",
+      "currency": "RON",
+      "customerId": 6
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL11326416W",
+      "displayName": "1984 (simplified reader)",
+      "category": "ScienceFiction",
+      "price": 27.9,
+      "shelfName": "Study Guides 1",
+      "author": "Michael Dean, George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168126W",
+      "displayName": "The Road to Wigan Pier",
+      "category": "NonFiction",
+      "price": 42.5,
+      "shelfName": "Essays 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168209W",
+      "displayName": "Keep the Aspidistra Flying",
+      "category": "Fiction",
+      "price": 41.9,
+      "shelfName": "Classics 2",
+      "dueDate": "2026-12-13",
+      "author": "George Orwell",
+      "currency": "RON",
+      "customerId": 7
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168021W",
+      "displayName": "Coming Up for Air",
+      "category": "Fiction",
+      "price": 41.9,
+      "shelfName": "Classics 2",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL14905934W",
+      "displayName": "1984 (SparkNotes study guide)",
+      "category": "NonFiction",
+      "price": 28.5,
+      "shelfName": "Study Guides 1",
+      "author": "SparkNotes",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168186W",
+      "displayName": "George Orwell\u0027s 1984 (stage adaptation)",
+      "category": "ScienceFiction",
+      "price": 31.9,
+      "shelfName": "Classics 2",
+      "author": "Robert Owens",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168020W",
+      "displayName": "The Collected Essays, Journalism and Letters of George Orwell",
+      "category": "NonFiction",
+      "price": 189.0,
+      "shelfName": "Essays 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL1168017W",
+      "displayName": "A Clergyman\u0027s Daughter",
+      "category": "Fiction",
+      "price": 41.9,
+      "shelfName": "Classics 2",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168130W",
+      "displayName": "Shooting an Elephant and Other Essays",
+      "category": "NonFiction",
+      "price": 39.5,
+      "shelfName": "Essays 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168201W",
+      "displayName": "The Lion and the Unicorn",
+      "category": "NonFiction",
+      "price": 32.9,
+      "shelfName": "Essays 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL7968129W",
+      "displayName": "George Orwell: A Life",
+      "category": "Biography",
+      "price": 79.9,
+      "shelfName": "Biography 1",
+      "author": "Bernard Crick",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "OL27589331W",
+      "displayName": "Rebeli\u00F3n en la granja",
+      "category": "Fiction",
+      "price": 38.5,
+      "shelfName": "Foreign Languages 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL1168147W",
+      "displayName": "Why I Write",
+      "category": "NonFiction",
+      "price": 26.5,
+      "shelfName": "Essays 1",
+      "author": "George Orwell",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "OL15140593W",
+      "displayName": "George Orwell\u0027s 1984 (study guide)",
+      "category": "NonFiction",
+      "price": 32.0,
+      "shelfName": "Study Guides 1",
+      "author": "Ralph A. Ranald",
+      "currency": "RON"
+    },
+    {
+      "kind": "Comic",
+      "id": "b5",
+      "displayName": "Watchmen",
+      "category": "ScienceFiction",
+      "price": 119.9,
+      "shelfName": "Comics 1",
+      "author": "Alan Moore",
+      "currency": "RON"
+    },
+    {
+      "kind": "Comic",
+      "id": "b6",
+      "displayName": "Maus",
+      "category": "Biography",
+      "price": 94.9,
+      "shelfName": "Comics 1",
+      "author": "Art Spiegelman",
+      "currency": "RON"
+    },
+    {
+      "kind": "Comic",
+      "id": "b7",
+      "displayName": "Persepolis",
+      "category": "Biography",
+      "price": 84.9,
+      "shelfName": "Comics 1",
+      "author": "Marjane Satrapi",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b8",
+      "displayName": "Ion",
+      "category": "Fiction",
+      "price": 36.9,
+      "shelfName": "Romanian Literature 1",
+      "author": "Liviu Rebreanu",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b9",
+      "displayName": "Enigma Otiliei",
+      "category": "Fiction",
+      "price": 39.9,
+      "shelfName": "Romanian Literature 1",
+      "author": "George C\u0103linescu",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b10",
+      "displayName": "Maitreyi",
+      "category": "Fiction",
+      "price": 32.5,
+      "shelfName": "Romanian Literature 1",
+      "author": "Mircea Eliade",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b11",
+      "displayName": "Morome\u021Bii",
+      "category": "Fiction",
+      "price": 54.9,
+      "shelfName": "Romanian Literature 1",
+      "author": "Marin Preda",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b12",
+      "displayName": "Baltagul",
+      "category": "Fiction",
+      "price": 24.9,
+      "shelfName": "Romanian Literature 1",
+      "author": "Mihail Sadoveanu",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b13",
+      "displayName": "Amintiri din copil\u0103rie",
+      "category": "Children",
+      "price": 22.5,
+      "shelfName": "Children 1",
+      "author": "Ion Creang\u0103",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b14",
+      "displayName": "Pride and Prejudice",
+      "category": "Fiction",
+      "price": 38.9,
+      "shelfName": "Classics 2",
+      "author": "Jane Austen",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b15",
+      "displayName": "Crime and Punishment",
+      "category": "Fiction",
+      "price": 52.5,
+      "shelfName": "Classics 2",
+      "author": "Fyodor Dostoevsky",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b16",
+      "displayName": "The Great Gatsby",
+      "category": "Fiction",
+      "price": 33.9,
+      "shelfName": "Classics 2",
+      "author": "F. Scott Fitzgerald",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b17",
+      "displayName": "To Kill a Mockingbird",
+      "category": "Fiction",
+      "price": 44.9,
+      "shelfName": "Classics 2",
+      "author": "Harper Lee",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b18",
+      "displayName": "The Hobbit",
+      "category": "Fantasy",
+      "price": 49.9,
+      "shelfName": "Fantasy 1",
+      "author": "J.R.R. Tolkien",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b19",
+      "displayName": "A Game of Thrones",
+      "category": "Fantasy",
+      "price": 69.9,
+      "shelfName": "Fantasy 1",
+      "author": "George R.R. Martin",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b20",
+      "displayName": "The Left Hand of Darkness",
+      "category": "ScienceFiction",
+      "price": 47.5,
+      "shelfName": "Sci-Fi 1",
+      "author": "Ursula K. Le Guin",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b21",
+      "displayName": "The Name of the Rose",
+      "category": "Mystery",
+      "price": 57.9,
+      "shelfName": "Mystery 3",
+      "author": "Umberto Eco",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b22",
+      "displayName": "The Little Prince",
+      "category": "Children",
+      "price": 27.9,
+      "shelfName": "Children 1",
+      "author": "Antoine de Saint-Exup\u00E9ry",
+      "currency": "RON"
+    },
+    {
+      "kind": "Novel",
+      "id": "b23",
+      "displayName": "Matilda",
+      "category": "Children",
+      "price": 35.5,
+      "shelfName": "Children 1",
+      "author": "Roald Dahl",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "b24",
+      "displayName": "Sapiens: A Brief History of Humankind",
+      "category": "NonFiction",
+      "price": 74.9,
+      "shelfName": "History 1",
+      "author": "Yuval Noah Harari",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "b25",
+      "displayName": "Clean Code",
+      "category": "NonFiction",
+      "price": 219.0,
+      "shelfName": "Computing 1",
+      "author": "Robert C. Martin",
+      "currency": "RON"
+    },
+    {
+      "kind": "Textbook",
+      "id": "b26",
+      "displayName": "C# in Depth",
+      "category": "NonFiction",
+      "price": 239.0,
+      "shelfName": "Computing 1",
+      "author": "Jon Skeet",
+      "currency": "RON"
+    },
+    {
+      "kind": "Comic",
+      "id": "b27",
+      "displayName": "Asterix the Gaul",
+      "category": "Children",
+      "price": 49.9,
+      "shelfName": "Comics 1",
+      "author": "Ren\u00E9 Goscinny, Albert Uderzo",
+      "currency": "RON"
+    }
+  ],
+  "rentals": [
+    {
+      "title": "Animal Farm",
+      "author": "George Orwell",
+      "customer": "Ana Popescu",
+      "dueDate": "2026-09-18",
+      "returnedOn": "2026-09-16",
+      "fee": {
+        "amount": 0,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "The Big Four",
+      "author": "Agatha Christie",
+      "customer": "Mihai Ionescu",
+      "dueDate": "2026-09-25",
+      "returnedOn": "2026-10-01",
+      "fee": {
+        "amount": 3.0,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "1984 (SparkNotes study guide)",
+      "author": "SparkNotes",
+      "customer": "Ioana Marin",
+      "dueDate": "2026-10-16",
+      "returnedOn": "2026-10-18",
+      "fee": {
+        "amount": 1.5,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "Five Little Pigs",
+      "author": "Agatha Christie",
+      "customer": "Mihai Ionescu",
+      "dueDate": "2026-10-23",
+      "returnedOn": "2026-10-27",
+      "fee": {
+        "amount": 2.0,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "Maus",
+      "author": "Art Spiegelman",
+      "customer": "Elena Dumitru",
+      "dueDate": "2026-11-06",
+      "returnedOn": "2026-11-06",
+      "fee": {
+        "amount": 0,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "After the Funeral",
+      "author": "Agatha Christie",
+      "customer": "Ana Popescu",
+      "dueDate": "2026-11-13",
+      "returnedOn": "2026-11-16",
+      "fee": {
+        "amount": 1.5,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "1984",
+      "author": "George Orwell",
+      "customer": "Andrei Munteanu",
+      "dueDate": "2026-12-11",
+      "returnedOn": "2026-12-16",
+      "fee": {
+        "amount": 2.5,
+        "currency": "RON"
+      }
+    },
+    {
+      "title": "And Then There Were None",
+      "author": "Agatha Christie",
+      "customer": "Ana Popescu",
+      "dueDate": "2026-12-14",
+      "returnedOn": "2026-12-16",
+      "fee": {
+        "amount": 1.00,
+        "currency": "RON"
+      }
+    }
+  ]
+}

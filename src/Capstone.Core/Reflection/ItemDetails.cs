@@ -6,7 +6,7 @@ namespace Capstone.Core.Reflection;
 /// <summary>
 /// Lab 12, part 1: the feature <see cref="ShowAttribute"/> drives. It never names a book type: it asks
 /// the object what it is at run time, so it works for a class written next year — or one built while
-/// the program runs — exactly as it works for <c>AvailableBook</c>.
+/// the program runs — exactly as it works for <c>Novel</c>.
 /// </summary>
 public static class ItemDetails
 {

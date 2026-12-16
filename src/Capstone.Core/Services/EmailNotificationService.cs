@@ -10,12 +10,12 @@ public sealed class EmailNotificationService(Action<string>? send = null)
 {
     private readonly Action<string> _send = send ?? Console.WriteLine;
 
-    public void SendEmail(BorrowedBook book, string borrowerId) =>
-        _send($"Email: Hey {borrowerId}, your copy of '{book.DisplayName}' is overdue!");
+    public void SendEmail(Book book, IUser borrower) =>
+        _send($"Email: Hey {borrower.Name}, your copy of '{book.DisplayName}' is overdue!");
 
     /// <summary>A reminder for a copy that is not late yet but is due back in <paramref name="daysLeft"/> days.</summary>
-    public void SendDueSoonEmail(BorrowedBook book, int daysLeft) =>
-        _send($"Email: Hi {book.BorrowerId}, '{book.DisplayName}' is due back " +
+    public void SendDueSoonEmail(Book book, int daysLeft) =>
+        _send($"Email: Hi {book.Borrower}, '{book.DisplayName}' is due back " +
               (daysLeft == 0 ? "today" : daysLeft == 1 ? "tomorrow" : $"in {daysLeft} days") +
               $" ({book.DueDate:yyyy-MM-dd}).");
 }

@@ -1,11 +1,10 @@
-﻿namespace Capstone.Core.Model;
+namespace Capstone.Core.Model;
 
-/// <summary>Anyone who can take books out of the shop and bring them back.</summary>
+/// <summary>Anyone the shop can contact. The email and SMS services need nothing more than this.</summary>
 public interface IUser
 {
-    string UserName { get; }
+    string Name { get; }
 
-    void Borrow(Book book);
-
-    void Return(Book book);
+    /// <summary>"" when the shop doesn't have a number.</summary>
+    string Phone { get; }
 }

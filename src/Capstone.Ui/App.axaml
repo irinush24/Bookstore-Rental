@@ -25,7 +25,12 @@
     </Application.Resources>
 
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <!-- Selected rows and tabs follow our green, not the system's accent colour -->
+                <ColorPaletteResources x:Key="Light" Accent="#4A6151" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
 
         <!-- Rounded primary button (every Button unless it has a class below) -->
