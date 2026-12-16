@@ -1,0 +1,392 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Capstone.Ui"
+        xmlns:books="clr-namespace:Capstone.Core.Model;assembly=Capstone.Core"
+        x:Class="Capstone.Ui.MainWindow"
+        Title="Bookstore Catalogue"
+        Height="640" Width="1100"
+        MinHeight="480" MinWidth="780"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F2EC"
+        Foreground="#2B2E2B">
+
+    <Window.DataTemplates>
+        <!-- Status cell for a book on the shelf -->
+        <DataTemplate DataType="books:AvailableBook">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border CornerRadius="10" Padding="9,2" Background="{StaticResource SageTint}">
+                    <TextBlock Text="Available" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SageAccent}" />
+                </Border>
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Run Text="Shelf" /> <Run Text="{Binding ShelfName, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- Status cell for a book that is out with a customer -->
+        <DataTemplate DataType="books:BorrowedBook">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border CornerRadius="10" Padding="9,2" Background="{StaticResource AmberTint}"
+                        IsVisible="{Binding Converter={x:Static ui:MainWindow.IsOnTime}}">
+                    <TextBlock Text="Borrowed" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource AmberText}" />
+                </Border>
+                <Border CornerRadius="10" Padding="9,2" Background="{StaticResource DangerTint}"
+                        IsVisible="{Binding Converter={x:Static ui:MainWindow.IsOverdue}}">
+                    <TextBlock Text="Overdue" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Danger}" />
+                </Border>
+                <TextBlock FontSize="12" Foreground="{StaticResource MutedText}" Margin="8,0,0,0" VerticalAlignment="Center">
+                    <Run Text="by" /> <Run Text="{Binding BorrowerId, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <DockPanel Margin="22">
+
+        <!-- Header -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+            <Border DockPanel.Dock="Right"
+                    Background="{StaticResource SageTint}"
+                    CornerRadius="12"
+                    Padding="12,4"
+                    VerticalAlignment="Center">
+                <TextBlock Foreground="{StaticResource SageAccent}" FontSize="13">
+                    <Run Text="{Binding Count, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="of" />
+                    <Run Text="{Binding TotalCount, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="books" />
+                </TextBlock>
+            </Border>
+
+            <StackPanel>
+                <TextBlock Text="Bookstore Catalogue"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource SageAccent}" />
+                <TextBlock Text="Search, inspect, and manage your collection"
+                           FontSize="12.5"
+                           Foreground="{StaticResource MutedText}"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Search Bar -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right"
+                    Content="Clear"
+                    Classes="secondary"
+                    Margin="10,0,0,0"
+                    Command="{Binding ClearFilterCommand}" />
+            <TextBox Watermark="Search by title…"
+                     Text="{Binding Filter, Mode=TwoWay}" />
+        </DockPanel>
+
+        <!-- Add a book: new copies go on a shelf; Enter in any box adds too.
+             The pencil on a row loads that book here instead: the button turns into Save, Esc cancels. -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+            <DockPanel.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AddNewBookCommand}" />
+                <KeyBinding Gesture="Escape" Command="{Binding CancelEditCommand}" />
+            </DockPanel.KeyBindings>
+            <Button DockPanel.Dock="Right"
+                    Classes="secondary"
+                    Margin="8,0,0,0"
+                    Content="Cancel"
+                    ToolTip.Tip="Stop editing without saving (Esc)"
+                    IsVisible="{Binding IsEditing}"
+                    Command="{Binding CancelEditCommand}" />
+            <Button DockPanel.Dock="Right"
+                    Margin="10,0,0,0"
+                    Content="{Binding SubmitLabel}"
+                    ToolTip.Tip="Add the new book, or save the one being edited (Enter)"
+                    Command="{Binding AddNewBookCommand}" />
+            <TextBox DockPanel.Dock="Right" Width="110" Margin="8,0,0,0" Watermark="{Binding PlaceLabel}"
+                     AutomationProperties.Name="{Binding PlaceLabel}"
+                     Text="{Binding NewShelf}" />
+            <TextBox DockPanel.Dock="Right" Width="80" Margin="8,0,0,0" Watermark="Price"
+                     AutomationProperties.Name="Price"
+                     Text="{Binding NewPrice}" />
+            <ComboBox DockPanel.Dock="Right" Width="120" Margin="8,0,0,0"
+                      VerticalAlignment="Stretch" VerticalContentAlignment="Center"
+                      AutomationProperties.Name="Genre"
+                      ItemsSource="{Binding Genres}"
+                      SelectedItem="{Binding NewGenre}" />
+            <TextBox DockPanel.Dock="Right" Width="150" Margin="8,0,0,0" Watermark="Author"
+                     AutomationProperties.Name="Author"
+                     Text="{Binding NewAuthor}" />
+            <TextBox Watermark="Title of the new book…"
+                     AutomationProperties.Name="Title"
+                     Text="{Binding NewTitle}" />
+        </DockPanel>
+
+        <!-- Status line: what just happened, plus a keyboard hint -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="2,10,2,0">
+            <TextBlock DockPanel.Dock="Right"
+                       Text="Tip: select a book and press Del to delete it"
+                       FontSize="11.5"
+                       Foreground="{StaticResource MutedText}" />
+            <TextBlock Text="{Binding Status}"
+                       FontSize="12"
+                       Foreground="{StaticResource Danger}"
+                       TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+
+        <!-- Bottom Details Card -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{StaticResource CardSurface}"
+                BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="16"
+                Margin="0,14,0,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBox Width="130" Watermark="Customer"
+                             AutomationProperties.Name="Customer who rents the book"
+                             Text="{Binding RentTo}">
+                        <TextBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding RentCommand}" />
+                        </TextBox.KeyBindings>
+                    </TextBox>
+                    <Button Content="Rent"
+                            ToolTip.Tip="Rent the selected book to this customer"
+                            Command="{Binding RentCommand}" />
+                    <Button Content="Return"
+                            ToolTip.Tip="Take the selected book back and work out the late fee"
+                            Command="{Binding ReturnCommand}" />
+                    <Button Classes="danger"
+                            Content="Delete"
+                            ToolTip.Tip="Delete the selected book (Del)"
+                            Command="{Binding RemoveCommand}" />
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="SELECTED ITEM"
+                               FontSize="10.5"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource SageAccent}"
+                               Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding Details}"
+                               IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNull}}"
+                               FontSize="13.5" />
+                    <!-- One entry per [Show] property: label a new one in the model and it appears here -->
+                    <ItemsControl ItemsSource="{Binding DetailRows}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,20,4">
+                                    <TextBlock Text="{Binding Label}" FontSize="11" Foreground="{StaticResource MutedText}" />
+                                    <TextBlock Text="{Binding Value}" FontSize="13.5" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding FeeInfo}"
+                               IsVisible="{Binding FeeInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Danger}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Due Back side panel: borrowed copies that are late or due within 3 days -->
+        <Border DockPanel.Dock="Right"
+                Width="220"
+                Margin="14,0,0,0"
+                Background="{StaticResource CardSurface}"
+                BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="14">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Border DockPanel.Dock="Right" Background="{StaticResource AmberTint}" CornerRadius="10" Padding="8,1">
+                        <TextBlock Text="{Binding DueCount}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AmberText}" />
+                    </Border>
+                    <TextBlock Text="DUE BACK" FontSize="11" FontWeight="Bold" Foreground="{StaticResource SageAccent}" VerticalAlignment="Center" />
+                </DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <TextBlock Text="RECENTLY RETURNED" FontSize="11" FontWeight="Bold" Foreground="{StaticResource SageAccent}" />
+                    <TextBlock Text="{Binding RecentlyReturned}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Bottom"
+                           Text="Borrowers get a reminder email once a day."
+                           FontSize="11"
+                           Foreground="{StaticResource MutedText}"
+                           TextWrapping="Wrap"
+                           Margin="0,10,0,0" />
+                <Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding DueNotices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="due" Classes.overdue="{Binding IsOverdue}" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="when" Text="{Binding When}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                                            <TextBlock FontSize="11.5" Foreground="{StaticResource MutedText}" Margin="0,2,0,0">
+                                                <Run Text="{Binding BorrowerId, Mode=OneWay}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding DueDate, Mode=OneWay, StringFormat='{}{0:dd MMM yyyy}'}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <!-- Empty state -->
+                    <TextBlock Text="Nothing due in the next 3 days."
+                               IsVisible="{Binding !DueCount}"
+                               FontSize="12.5"
+                               Foreground="#A5A8A3"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center" />
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- Book List Card -->
+        <Border Background="{StaticResource CardSurface}"
+                BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Padding="6">
+            <DockPanel>
+                <!-- Pager: how many books per page, and which page -->
+                <Border DockPanel.Dock="Bottom"
+                        BorderBrush="{StaticResource LineBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="8,8,4,2">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                            <Button Classes="rowaction"
+                                    ToolTip.Tip="Previous page"
+                                    AutomationProperties.Name="Previous page"
+                                    Command="{Binding PreviousPageCommand}">
+                                <PathIcon Data="{StaticResource IconChevronLeft}" />
+                            </Button>
+                            <Button Classes="rowaction"
+                                    ToolTip.Tip="Next page"
+                                    AutomationProperties.Name="Next page"
+                                    Command="{Binding NextPageCommand}">
+                                <PathIcon Data="{StaticResource IconChevronRight}" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock DockPanel.Dock="Right"
+                                   Text="{Binding PageInfo}"
+                                   FontSize="12"
+                                   Foreground="{StaticResource MutedText}"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,12,0" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Books per page"
+                                       FontSize="12"
+                                       Foreground="{StaticResource MutedText}"
+                                       VerticalAlignment="Center" />
+                            <ComboBox ItemsSource="{Binding PageSizes}"
+                                      SelectedItem="{Binding PageSize}"
+                                      AutomationProperties.Name="Books per page"
+                                      MinWidth="70"
+                                      FontSize="12" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+            <Grid>
+                <!-- Sorting is done by the view model (Sorting event in MainWindow.axaml.cs), not by the grid -->
+                <DataGrid x:Name="BookGrid"
+                          ItemsSource="{Binding PageItems}"
+                          SelectedItem="{Binding Selected, Mode=TwoWay}"
+                          Sorting="OnSorting"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          SelectionMode="Single"
+                          CanUserReorderColumns="False"
+                          CanUserResizeColumns="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="None"
+                          Background="Transparent"
+                          RowBackground="Transparent"
+                          BorderThickness="0">
+                    <DataGrid.KeyBindings>
+                        <KeyBinding Gesture="Delete" Command="{Binding RemoveCommand}" />
+                    </DataGrid.KeyBindings>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="CATALOGUE NO." Binding="{Binding Id}" SortMemberPath="Id" Width="Auto" MinWidth="112" />
+                        <DataGridTextColumn Header="TITLE" Binding="{Binding DisplayName}" SortMemberPath="Title" Width="1.4*" MinWidth="110" FontWeight="SemiBold" />
+                        <DataGridTextColumn Header="AUTHOR" Binding="{Binding Author}" SortMemberPath="Author" Width="*" MinWidth="100" />
+                        <DataGridTextColumn Header="GENRE" Binding="{Binding Category}" SortMemberPath="Genre" Width="Auto" MinWidth="90" />
+                        <DataGridTemplateColumn Header="STATUS" SortMemberPath="Status" Width="Auto" MinWidth="190">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ContentControl Content="{Binding}" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="PRICE" Binding="{Binding Price}" SortMemberPath="Price" Width="Auto" MinWidth="106" />
+                        <!-- Actions: edit and delete, shown on the hovered or selected row -->
+                        <DataGridTemplateColumn CanUserSort="False" CanUserResize="False" Width="70">
+                            <DataGridTemplateColumn.Header>
+                                <PathIcon Data="{StaticResource IconActions}" Width="16" Height="16"
+                                          ToolTip.Tip="Actions" AutomationProperties.Name="Actions" />
+                            </DataGridTemplateColumn.Header>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center">
+                                        <StackPanel.IsVisible>
+                                            <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                                <Binding Path="$parent[DataGridRow].IsPointerOver" />
+                                                <Binding Path="$parent[DataGridRow].IsSelected" />
+                                            </MultiBinding>
+                                        </StackPanel.IsVisible>
+                                        <Button Classes="rowaction"
+                                                ToolTip.Tip="Edit this book"
+                                                AutomationProperties.Name="Edit"
+                                                Command="{Binding $parent[DataGrid].DataContext.EditItemCommand}"
+                                                CommandParameter="{Binding}">
+                                            <PathIcon Data="{StaticResource IconEdit}" />
+                                        </Button>
+                                        <Button Classes="rowaction delete"
+                                                ToolTip.Tip="Delete this book"
+                                                AutomationProperties.Name="Delete"
+                                                Command="{Binding $parent[DataGrid].DataContext.DeleteItemCommand}"
+                                                CommandParameter="{Binding}">
+                                            <PathIcon Data="{StaticResource IconDelete}" />
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <!-- Empty state -->
+                <StackPanel HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            IsHitTestVisible="False"
+                            IsVisible="{Binding !Count}">
+                    <TextBlock Text="📚"
+                               FontSize="34"
+                               HorizontalAlignment="Center"
+                               Foreground="#C9CDC7" />
+                    <TextBlock Text="No books to show"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               HorizontalAlignment="Center"
+                               Margin="0,10,0,2"
+                               Foreground="{StaticResource MutedText}" />
+                    <TextBlock Text="Try a different search, or add some books."
+                               FontSize="12.5"
+                               HorizontalAlignment="Center"
+                               Foreground="#A5A8A3" />
+                </StackPanel>
+            </Grid>
+            </DockPanel>
+        </Border>
+
+    </DockPanel>
+</Window>

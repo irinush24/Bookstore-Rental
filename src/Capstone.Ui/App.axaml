@@ -1,0 +1,198 @@
+﻿<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Capstone.Ui.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <!-- Palette Brushes -->
+        <SolidColorBrush x:Key="SageAccent" Color="#4A6151" />
+        <SolidColorBrush x:Key="SageHover" Color="#3A4D40" />
+        <SolidColorBrush x:Key="SageTint" Color="#E3EAE5" />
+        <SolidColorBrush x:Key="CardSurface" Color="#FAF9F6" />
+        <SolidColorBrush x:Key="LineBrush" Color="#D6D4CC" />
+        <SolidColorBrush x:Key="MutedText" Color="#666B66" />
+        <SolidColorBrush x:Key="Danger" Color="#B5483B" />
+        <SolidColorBrush x:Key="DangerHover" Color="#963A2F" />
+        <SolidColorBrush x:Key="DangerTint" Color="#F6E3E0" />
+        <SolidColorBrush x:Key="AmberTint" Color="#F4EAD5" />
+        <SolidColorBrush x:Key="AmberText" Color="#8A6420" />
+
+        <!-- Icons (Material Design paths, 24x24): drawn shapes, so they look the same on every OS -->
+        <StreamGeometry x:Key="IconActions">M6,10 C4.9,10 4,10.9 4,12 C4,13.1 4.9,14 6,14 C7.1,14 8,13.1 8,12 C8,10.9 7.1,10 6,10 Z M18,10 C16.9,10 16,10.9 16,12 C16,13.1 16.9,14 18,14 C19.1,14 20,13.1 20,12 C20,10.9 19.1,10 18,10 Z M12,10 C10.9,10 10,10.9 10,12 C10,13.1 10.9,14 12,14 C13.1,14 14,13.1 14,12 C14,10.9 13.1,10 12,10 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconEdit">M3,17.25 V21 H6.75 L17.81,9.94 L14.06,6.19 Z M20.71,7.04 C21.1,6.65 21.1,6.02 20.71,5.63 L18.37,3.29 C17.98,2.9 17.35,2.9 16.96,3.29 L15.13,5.12 L18.88,8.87 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconChevronLeft">M15.41,7.41 L14,6 L8,12 L14,18 L15.41,16.59 L10.83,12 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconChevronRight">M8.59,16.59 L10,18 L16,12 L10,6 L8.59,7.41 L13.17,12 Z</StreamGeometry>
+        <StreamGeometry x:Key="IconDelete">M6,19 C6,20.1 6.9,21 8,21 H16 C17.1,21 18,20.1 18,19 V7 H6 Z M19,4 H15.5 L14.5,3 H9.5 L8.5,4 H5 V6 H19 Z</StreamGeometry>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+
+        <!-- Rounded primary button (every Button unless it has a class below) -->
+        <Style Selector="Button">
+            <Setter Property="Background" Value="{StaticResource SageAccent}" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="16,7" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SageHover}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SageHover}" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C9CDC7" />
+            <Setter Property="Foreground" Value="#F3F2EC" />
+        </Style>
+
+        <!-- Secondary / outline button (Clear, Cancel) -->
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+            <Setter Property="BorderBrush" Value="{StaticResource SageAccent}" />
+            <Setter Property="BorderThickness" Value="1.2" />
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SageTint}" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+            <Setter Property="BorderBrush" Value="{StaticResource SageAccent}" />
+        </Style>
+        <Style Selector="Button.secondary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="#C9CDC7" />
+            <Setter Property="Foreground" Value="#A5A8A3" />
+        </Style>
+
+        <!-- Danger button (Delete) -->
+        <Style Selector="Button.danger">
+            <Setter Property="Background" Value="{StaticResource Danger}" />
+        </Style>
+        <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource DangerHover}" />
+        </Style>
+        <Style Selector="Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#D9CFCC" />
+        </Style>
+
+        <!-- Small icon buttons on each row (shown while the row is hovered or selected) -->
+        <Style Selector="Button.rowaction">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+        <!-- Icon colours are set on the icon itself: it doesn't reliably pick up the button's colour -->
+        <Style Selector="Button.rowaction PathIcon">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Foreground" Value="{StaticResource MutedText}" />
+        </Style>
+        <Style Selector="Button.rowaction:pointerover PathIcon">
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+        </Style>
+        <Style Selector="Button.rowaction.delete:pointerover PathIcon">
+            <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        </Style>
+        <Style Selector="Button.rowaction:disabled PathIcon">
+            <Setter Property="Foreground" Value="#C9CDC7" />
+        </Style>
+        <Style Selector="Button.rowaction:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.rowaction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource SageTint}" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+        </Style>
+        <Style Selector="Button.rowaction:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#C9CDC7" />
+        </Style>
+        <Style Selector="Button.rowaction.delete:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.rowaction.delete:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{StaticResource DangerTint}" />
+            <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        </Style>
+
+        <!-- Text boxes: card surface, sage border while focused -->
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="{StaticResource CardSurface}" />
+            <Setter Property="Foreground" Value="#2B2E2B" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+            <Setter Property="BorderThickness" Value="1.2" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{StaticResource CardSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
+        </Style>
+        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="Background" Value="{StaticResource CardSurface}" />
+            <Setter Property="BorderBrush" Value="{StaticResource SageAccent}" />
+            <Setter Property="BorderThickness" Value="1.2" />
+        </Style>
+
+        <!-- Grid column titles: click one to sort, click again to flip the direction -->
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource SageAccent}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <!-- Thin line between titles: drag it to resize the column -->
+            <Setter Property="SeparatorBrush" Value="{StaticResource LineBrush}" />
+        </Style>
+        <Style Selector="DataGridColumnHeader:pointerover /template/ Grid#PART_ColumnHeaderRoot">
+            <Setter Property="Background" Value="{StaticResource SageTint}" />
+        </Style>
+
+        <Style Selector="DataGridRow">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
+            <Setter Property="Fill" Value="#ECEBE4" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+            <Setter Property="Fill" Value="{StaticResource SageTint}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="DataGridRow:selected">
+            <Setter Property="Foreground" Value="{StaticResource SageHover}" />
+        </Style>
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <Style Selector="DataGridCell:focus /template/ Grid#FocusVisual">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+
+        <!-- Due Back cards turn red once the book is late -->
+        <Style Selector="Border.due">
+            <Setter Property="Background" Value="{StaticResource AmberTint}" />
+        </Style>
+        <Style Selector="Border.due TextBlock.when">
+            <Setter Property="Foreground" Value="{StaticResource AmberText}" />
+        </Style>
+        <Style Selector="Border.due.overdue">
+            <Setter Property="Background" Value="{StaticResource DangerTint}" />
+        </Style>
+        <Style Selector="Border.due.overdue TextBlock.when">
+            <Setter Property="Foreground" Value="{StaticResource Danger}" />
+        </Style>
+    </Application.Styles>
+</Application>
