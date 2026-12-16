@@ -16,7 +16,9 @@ public sealed record BookDto(
     string? Id,
     string? DisplayName,
     Genre? Category,
-    double? Price,
+    decimal? Price,
     string? ShelfName = null,
     string? BorrowerId = null,
-    DateTime? DueDate = null);
+    DateOnly? DueDate = null,
+    string? Author = null,
+    string? Currency = null);

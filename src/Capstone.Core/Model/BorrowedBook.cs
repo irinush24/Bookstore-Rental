@@ -9,7 +9,7 @@ public sealed class BorrowedBook : Book
     private readonly string _borrowerId = "";
 
     /// <summary>Who has it. Lab 11 turns this into a real relationship: the customer is a group in the database.</summary>
-    [Show("Borrower", Order = 4)]
+    [Show("Borrower", Order = 5)]
     public required string BorrowerId
     {
         get => _borrowerId;
@@ -18,12 +18,16 @@ public sealed class BorrowedBook : Book
             : value.Trim();
     }
 
-    [Show("Due back", Order = 5)]
-    public DateTime DueDate { get; set; }
+    /// <summary>The last day it can come back without a fee. Null: nobody agreed on a date, so it is never late.</summary>
+    [Show("Due back", Order = 6)]
+    public DateOnly? DueDate { get; set; }
+
+    /// <summary>The shelf it was taken from, so a return can put it back there. "" when nobody wrote it down.</summary>
+    public string ShelfName { get; init; } = "";
 
     /// <summary>Late if the due date has passed. A copy with no due date set is never late.</summary>
-    public bool IsOverdue(DateTime today) => DueDate != default && DueDate.Date < today.Date;
+    public bool IsOverdue(DateOnly today) => DueDate < today;
 
     public override string Describe() =>
-        $"{Card()} · out with {BorrowerId}" + (DueDate == default ? "" : $", due {DueDate:yyyy-MM-dd}");
+        $"{Card()} · out with {BorrowerId}" + (DueDate is null ? "" : $", due {DueDate:yyyy-MM-dd}");
 }

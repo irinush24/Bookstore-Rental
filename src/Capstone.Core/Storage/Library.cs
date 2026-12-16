@@ -22,6 +22,9 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
     /// <summary>Raised after a book is really gone.</summary>
     public event Action<IItem>? ItemRemoved;
 
+    /// <summary>Raised after <see cref="Replace"/> swapped a book for its edited copy: (old, new).</summary>
+    public event Action<IItem, IItem>? ItemReplaced;
+
     /// <summary>Raised by <see cref="CheckForOverdueBooks"/> for every copy that is late, with who has it.</summary>
     public event Action<BorrowedBook, string>? BookOverdue;
 
@@ -82,6 +85,62 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
         _ordered.Remove(book);
         ItemRemoved?.Invoke(book);
         return true;
+    }
+
+    /// <summary>
+    /// Swaps the book with the same Id for <paramref name="item"/>, keeping its place in the order.
+    /// This is how an edit is saved: titles, shelves and borrowers are fixed once a book is made.
+    /// </summary>
+    public void Replace(IItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item is not Book book)
+            throw new ArgumentException($"The library only holds books, not {item.GetType().Name}.", nameof(item));
+        if (!_byId.TryGetValue(book.Id, out var old))
+            throw new ArgumentException($"There is no book with Id '{book.Id}' to replace.", nameof(item));
+
+        _byId[book.Id] = book;
+        _ordered[_ordered.IndexOf(old)] = book;
+        ItemReplaced?.Invoke(old, book);
+    }
+
+    /// <summary>
+    /// Hands the copy to a customer. It is due back after the rental period of its genre.
+    /// Throws <see cref="ArgumentException"/> for an unknown Id or a blank customer, and
+    /// <see cref="InvalidOperationException"/> when somebody already has it.
+    /// </summary>
+    public BorrowedBook Rent(string id, string customer, DateOnly today)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(customer);
+        if (FindById(id) is not { } found)
+            throw new ArgumentException($"There is no book with Id '{id}'.", nameof(id));
+        if (found is not AvailableBook book)
+            throw new InvalidOperationException($"'{found.DisplayName}' is already out.");
+
+        var rented = new BorrowedBook
+        {
+            Id = book.Id, DisplayName = book.DisplayName, Author = book.Author, Category = book.Category, Price = book.Price,
+            BorrowerId = customer, DueDate = today.AddDays(LateFees.TermsFor(book.Category).Days), ShelfName = book.ShelfName,
+        };
+        Replace(rented);
+        return rented;
+    }
+
+    /// <summary>Puts the copy back on its shelf and returns the late fee the customer owes (0 when on time).</summary>
+    public Money Return(string id, DateOnly today)
+    {
+        if (FindById(id) is not { } found)
+            throw new ArgumentException($"There is no book with Id '{id}'.", nameof(id));
+        if (found is not BorrowedBook book)
+            throw new InvalidOperationException($"'{found.DisplayName}' isn't out with anyone.");
+
+        var fee = LateFees.For(book, today);
+        Replace(new AvailableBook
+        {
+            Id = book.Id, DisplayName = book.DisplayName, Author = book.Author, Category = book.Category, Price = book.Price,
+            ShelfName = book.ShelfName,
+        });
+        return fee;
     }
 
     /// <summary>By position, in the order books were added.</summary>
@@ -159,7 +218,7 @@ public sealed class Library : IItemStore, IEnumerable<IItem>
     }
 
     /// <summary>Raises <see cref="BookOverdue"/> for every borrowed copy whose due date is before <paramref name="today"/>.</summary>
-    public void CheckForOverdueBooks(DateTime today)
+    public void CheckForOverdueBooks(DateOnly today)
     {
         foreach (var book in _ordered.OfType<BorrowedBook>().Where(b => b.IsOverdue(today)).ToList())
             BookOverdue?.Invoke(book, book.BorrowerId);

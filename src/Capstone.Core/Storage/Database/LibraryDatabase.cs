@@ -99,6 +99,35 @@ public sealed class LibraryDatabase : IItemDatabase
         return true;
     }
 
+    /// <summary>
+    /// Overwrites the stored book with the same Id with <paramref name="item"/>: same row, same position.
+    /// A borrowed copy is filed under its borrower (created if needed); an available one under nobody.
+    /// </summary>
+    public void Replace(IItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item is not Book book)
+            throw new ArgumentException($"The library only holds books, not {item.GetType().Name}.", nameof(item));
+
+        var row = _db.Books.FirstOrDefault(b => b.Id == book.Id)
+            ?? throw new ArgumentException($"There is no book with Id '{book.Id}' to replace.", nameof(item));
+
+        var fresh = ToRow(book);
+        row.Kind = fresh.Kind;
+        row.DisplayName = fresh.DisplayName;
+        row.Author = fresh.Author;
+        row.Category = fresh.Category;
+        row.Price = fresh.Price;
+        row.Currency = fresh.Currency;
+        row.ShelfName = fresh.ShelfName;
+        row.BorrowerId = fresh.BorrowerId;
+        row.DueDate = fresh.DueDate;
+        row.Customer = book is BorrowedBook borrowed
+            ? CustomerNamed(borrowed.BorrowerId) ?? new CustomerRow { Name = borrowed.BorrowerId }
+            : null;
+        Save();
+    }
+
     // ───────── Groups: customers ─────────
 
     public IReadOnlyList<string> Groups() =>
@@ -186,17 +215,19 @@ public sealed class LibraryDatabase : IItemDatabase
             Kind = dto.Kind!,
             DisplayName = book.DisplayName,
             Category = book.Category,
-            Price = book.Price,
+            Price = book.Price.Amount,
+            Currency = book.Price.Currency,
             ShelfName = dto.ShelfName,
             BorrowerId = dto.BorrowerId,
             DueDate = dto.DueDate,
+            Author = dto.Author,
         };
     }
 
     /// <summary>A row back into a book, through the same mapper the file and the API use.</summary>
     private static Book ToBook(BookRow row) =>
         BookMapper.FromDto(new BookDto(row.Kind, row.Id, row.DisplayName, row.Category, row.Price,
-            row.ShelfName, row.BorrowerId, row.DueDate))
+            row.ShelfName, row.BorrowerId, row.DueDate, row.Author, row.Currency))
         ?? throw new InvalidDataException($"The row for '{row.Id}' doesn't describe a book.");
 
     /// <summary>SQLite's "file is not a database" (26) or "database disk image is malformed" (11), however deep it is wrapped.</summary>

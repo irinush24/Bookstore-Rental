@@ -32,7 +32,7 @@ public sealed class Lab04Wiring : ILab04Wiring
             Category = Lab02Wiring.GenreFor(seed),
             Price = Lab02Wiring.PriceFor(seed),
             BorrowerId = $"customer-{seed}",
-            DueDate = new DateTime(2026, 12, 1).AddDays(Math.Abs(seed) % 28),
+            DueDate = new DateOnly(2026, 12, 1).AddDays(Math.Abs(seed) % 28),
         },
         _ => throw new ArgumentOutOfRangeException(nameof(kindIndex), kindIndex, $"There are {KindTypes.Count} kinds."),
     };

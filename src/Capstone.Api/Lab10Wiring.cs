@@ -28,12 +28,9 @@ public sealed class Lab10Wiring : ILab10Wiring
 
     public void AddServices(IServiceCollection services)
     {
-        // One library for the life of the application, registered under the interface the endpoints ask for.
-        // A factory rather than a static: two apps get two libraries, and share nothing.
         services.AddSingleton<IItemStore>(_ => new Library());
         services.AddSingleton<IItemMapper, BookMapper>();
 
-        // The JSON ASP.NET writes is the JSON the mapper reads: camelCase, genres as words, no nulls.
         services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());

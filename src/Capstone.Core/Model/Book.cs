@@ -18,7 +18,8 @@ public abstract class Book : IItem
     // (C# 14's `field` keyword would hide them; this course builds with C# 13, so they're written out.)
     private readonly string _id = "";
     private readonly string _displayName = "";
-    private double _price;
+    private readonly string _author = "";
+    private Money _price = new(0);
 
     [Show("Catalogue no.", Order = 0)]
     public required string Id
@@ -38,15 +39,23 @@ public abstract class Book : IItem
             : value.Trim();
     }
 
-    [Show("Genre", Order = 2)]
+    /// <summary>Who wrote it. Optional: books added before authors were tracked have none ("").</summary>
+    [Show("Author", Order = 2)]
+    public string Author
+    {
+        get => _author;
+        init => _author = value?.Trim() ?? "";
+    }
+
+    [Show("Genre", Order = 3)]
     public Genre Category { get; set; }
 
-    /// <summary>The rental price. Never negative; a free book costs 0.</summary>
-    [Show("Price", Order = 3)]
-    public double Price
+    /// <summary>The shelf price, and the most a late fee can reach. Never negative; a free book costs 0.</summary>
+    [Show("Price", Order = 4)]
+    public Money Price
     {
         get => _price;
-        set => _price = value >= 0
+        set => _price = value.Amount >= 0
             ? value
             : throw new ArgumentOutOfRangeException(nameof(Price), value, "A price can't be negative.");
     }
@@ -55,7 +64,7 @@ public abstract class Book : IItem
     public abstract string Describe();
 
     /// <summary>The part of the description every kind shares.</summary>
-    protected string Card() => $"#{Id} {DisplayName} · {Category} · {Price:0.00}";
+    protected string Card() => $"#{Id} {DisplayName} · {Category} · {Price}";
 
     /// <summary>Lab 04's switch on the kind: which state is this copy in?</summary>
     public static string Classify(IItem item) => item switch

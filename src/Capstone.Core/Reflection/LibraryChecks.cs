@@ -18,9 +18,9 @@ public sealed class LibraryChecks
 
     public LibraryChecks()
     {
-        _library.Add(new AvailableBook { Id = "b1", DisplayName = "Dune", Category = Genre.ScienceFiction, Price = 15.99, ShelfName = "Sci-Fi 1" });
-        _library.Add(new AvailableBook { Id = "b2", DisplayName = "The Hobbit", Category = Genre.Fantasy, Price = 12.5, ShelfName = "Fantasy 2" });
-        _library.Add(new BorrowedBook { Id = "b3", DisplayName = "Café Society", Price = 10, BorrowerId = "ana", DueDate = new DateTime(2026, 12, 1) });
+        _library.Add(new AvailableBook { Id = "b1", DisplayName = "Dune", Category = Genre.ScienceFiction, Price = new Money(15.99m), ShelfName = "Sci-Fi 1" });
+        _library.Add(new AvailableBook { Id = "b2", DisplayName = "The Hobbit", Category = Genre.Fantasy, Price = new Money(12.5m), ShelfName = "Fantasy 2" });
+        _library.Add(new BorrowedBook { Id = "b3", DisplayName = "Café Society", Price = new Money(10), BorrowerId = "ana", DueDate = new DateOnly(2026, 12, 1) });
     }
 
     [Check]
@@ -68,9 +68,20 @@ public sealed class LibraryChecks
         var heard = new List<string>();
         _library.BookOverdue += (book, borrower) => heard.Add($"{book.Id}:{borrower}");
 
-        _library.CheckForOverdueBooks(new DateTime(2026, 12, 9));
+        _library.CheckForOverdueBooks(new DateOnly(2026, 12, 9));
 
         Expect(heard.SequenceEqual(["b3:ana"]), $"expected b3:ana to be overdue, heard [{string.Join(", ", heard)}]");
+    }
+
+    [Check]
+    public void A_late_return_costs_the_daily_rate_and_never_more_than_the_book()
+    {
+        var b3 = (BorrowedBook)_library["b3"]!;   // Fiction, 10.00, due 1 December
+        Expect(LateFees.For(b3, new DateOnly(2026, 12, 1)).Amount == 0, "back on the due date should be free");
+        Expect(LateFees.For(b3, new DateOnly(2026, 12, 2)).Amount == 0.50m, "one day late should cost the daily rate");
+        Expect(LateFees.For(b3, new DateOnly(2027, 12, 1)) == b3.Price, "the fee should stop at the book's price");
+        Expect(_library.Return("b3", new DateOnly(2026, 12, 3)).Amount == 1.00m, "two days late should cost two daily rates");
+        Expect(_library["b3"] is AvailableBook, "a returned book should be back on the shelf");
     }
 
     [Check]

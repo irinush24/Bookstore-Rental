@@ -19,15 +19,20 @@ public sealed class BookRow
 
     public string DisplayName { get; set; } = "";
 
+    /// <summary>Null for books with no author recorded.</summary>
+    public string? Author { get; set; }
+
     public Genre Category { get; set; }
 
-    public double Price { get; set; }
+    public decimal Price { get; set; }
+
+    public string Currency { get; set; } = Money.DefaultCurrency;
 
     public string? ShelfName { get; set; }
 
     public string? BorrowerId { get; set; }
 
-    public DateTime? DueDate { get; set; }
+    public DateOnly? DueDate { get; set; }
 
     /// <summary>The foreign key. Nullable, because a book can be in no customer's list at all.</summary>
     public int? CustomerId { get; set; }

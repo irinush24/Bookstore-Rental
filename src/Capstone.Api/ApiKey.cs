@@ -19,12 +19,11 @@ public static class ApiKey
     {
         var expected = configuration[ApiConventions.ApiKeySetting];
         if (string.IsNullOrEmpty(expected))
-            return false;   // the classic bug is null == null; this line is the whole defence
+            return false;
 
         if (!request.Headers.TryGetValue(ApiConventions.ApiKeyHeader, out var sent) || sent.Count != 1)
             return false;
 
-        // Constant-time, so how long the comparison takes says nothing about how much of a guess was right.
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(sent.ToString()),
             Encoding.UTF8.GetBytes(expected));

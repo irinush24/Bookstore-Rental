@@ -37,5 +37,5 @@ public sealed class Lab02Wiring : ILab02Wiring
 
     internal static Genre GenreFor(int seed) => Genres[Math.Abs(seed) % Genres.Length];
 
-    internal static double PriceFor(int seed) => 5 + Math.Abs(seed) % 20 + 0.5;
+    internal static Money PriceFor(int seed) => new(5 + Math.Abs(seed) % 20 + 0.5m);
 }

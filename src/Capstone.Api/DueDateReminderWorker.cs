@@ -21,12 +21,11 @@ public sealed class DueDateReminderWorker(ILogger<DueDateReminderWorker> logger)
             try
             {
                 var library = await new LibraryFile().LoadAsync(LibraryFile.DefaultPath);
-                var sent = reminders.SendReminders(library, DateTime.Today);
+                var sent = reminders.SendReminders(library, DateOnly.FromDateTime(DateTime.Today));
                 logger.LogInformation("Due-date check done: {Count} reminder(s) sent.", sent);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // A bad day (file locked, unreadable) must not stop tomorrow's run.
                 logger.LogError(ex, "Due-date check failed; trying again in {Interval}.", Interval);
             }
         }

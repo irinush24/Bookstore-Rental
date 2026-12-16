@@ -57,7 +57,7 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             customer.HasKey(c => c.Id);
             customer.Property(c => c.Id).ValueGeneratedOnAdd();
             customer.Property(c => c.Name).IsRequired();
-            customer.HasIndex(c => c.Name).IsUnique();   // the database agrees: no two customers with one name
+            customer.HasIndex(c => c.Name).IsUnique();
         });
     }
 }

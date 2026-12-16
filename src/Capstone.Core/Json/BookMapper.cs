@@ -18,7 +18,7 @@ public sealed class BookMapper : IItemMapper
     /// </summary>
     public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
     {
-        Converters = { new JsonStringEnumConverter() },
+        Converters = { new JsonStringEnumConverter(), new DueDateConverter() },
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
@@ -47,13 +47,17 @@ public sealed class BookMapper : IItemMapper
 
     public static BookDto ToDto(IItem item) => item switch
     {
-        BorrowedBook b => new BookDto(nameof(BorrowedBook), b.Id, b.DisplayName, b.Category, b.Price,
-            BorrowerId: b.BorrowerId, DueDate: b.DueDate),
-        AvailableBook a => new BookDto(nameof(AvailableBook), a.Id, a.DisplayName, a.Category, a.Price,
-            ShelfName: a.ShelfName),
+        BorrowedBook b => new BookDto(nameof(BorrowedBook), b.Id, b.DisplayName, b.Category, b.Price.Amount,
+            ShelfName: NullIfBlank(b.ShelfName), BorrowerId: b.BorrowerId, DueDate: b.DueDate,
+            Author: NullIfBlank(b.Author), Currency: b.Price.Currency),
+        AvailableBook a => new BookDto(nameof(AvailableBook), a.Id, a.DisplayName, a.Category, a.Price.Amount,
+            ShelfName: a.ShelfName, Author: NullIfBlank(a.Author), Currency: a.Price.Currency),
         null => throw new ArgumentNullException(nameof(item)),
         _ => throw new ArgumentException($"This mapper only knows books, not {item.GetType().Name}.", nameof(item)),
     };
+
+    // No author is left out of the JSON entirely, like the other optional fields.
+    private static string? NullIfBlank(string text) => text.Length == 0 ? null : text;
 
     /// <summary>Null when the DTO is missing something a book cannot exist without.</summary>
     public static Book? FromDto(BookDto dto)
@@ -63,6 +67,9 @@ public sealed class BookMapper : IItemMapper
         if (string.IsNullOrWhiteSpace(dto.Id)) return null;
         if (string.IsNullOrWhiteSpace(dto.DisplayName)) return null;
         if (dto.Price is < 0) return null;
+
+        // No currency: a file from before prices had one.
+        var price = new Money(dto.Price ?? 0, string.IsNullOrWhiteSpace(dto.Currency) ? Money.DefaultCurrency : dto.Currency);
 
         // The JSON decides which kind this is. Files written before Kind existed still read:
         // a row with a borrower is a borrowed copy.
@@ -78,9 +85,12 @@ public sealed class BookMapper : IItemMapper
                     Id = dto.Id,
                     DisplayName = dto.DisplayName,
                     Category = dto.Category ?? default,
-                    Price = dto.Price ?? 0,
+                    Price = price,
                     BorrowerId = dto.BorrowerId,
-                    DueDate = dto.DueDate ?? default,
+                    // Older files wrote "no due date" as year 1.
+                    DueDate = dto.DueDate == DateOnly.MinValue ? null : dto.DueDate,
+                    ShelfName = dto.ShelfName ?? "",
+                    Author = dto.Author ?? "",
                 };
             }
 
@@ -91,8 +101,9 @@ public sealed class BookMapper : IItemMapper
                     Id = dto.Id,
                     DisplayName = dto.DisplayName,
                     Category = dto.Category ?? default,
-                    Price = dto.Price ?? 0,
+                    Price = price,
                     ShelfName = dto.ShelfName ?? "",
+                    Author = dto.Author ?? "",
                 };
             }
         }

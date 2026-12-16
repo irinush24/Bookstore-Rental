@@ -9,7 +9,7 @@ public sealed class AvailableBook : Book
     private readonly string _shelfName = "Front desk";
 
     /// <summary>Where to find it. Never blank: a copy with no shelf is at the front desk.</summary>
-    [Show("Shelf", Order = 4)]
+    [Show("Shelf", Order = 5)]
     public string ShelfName
     {
         get => _shelfName;
